@@ -14,8 +14,11 @@ biblical text is labelled where it appears, with the reason it is there:
 
 - estimated dates, marked with an asterisk (*);
 - "possibly", "disputed" or "traditional" identifications;
-- details from church tradition;
-- facts from the historical record.
+- details from church tradition, citing the church father by work and section
+  (public-domain translations);
+- facts from the historical record;
+- modern scholarly commentary, named where it is cited and used only to show
+  how widely a view is held, never as the source of a fact.
 
 See [README.md, "How anything beyond the text is marked"](./README.md#how-anything-beyond-the-text-is-marked).
 

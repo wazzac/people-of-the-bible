@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [Unreleased]
+
+### Changed
+- **John of Revelation**: the entry now names the sources of the tradition
+  that he is John son of Zebedee: Justin Martyr (Dialogue with Trypho 81) and
+  Irenaeus (Against Heresies 4.20.11; the Domitian dating is from 5.30.3). It
+  also gives Dionysius of Alexandria's 3rd-century doubt (Eusebius, Church
+  History 7.25), and states that no passage of Scripture says which John wrote
+  Revelation. The two Johns stay separate, joined by a dotted "the same man?"
+  link, and the apostle's entry now points to this. The entry also says the
+  identification is still widely held, citing Paul Hoskins as one scholar who
+  argues for it. The apostle's entry quotes the bible.com NIV introduction to
+  1 John: the author "very likely" was the apostle John.
+- **Sources**: church fathers (cited by work and section, in public-domain
+  translations) and modern scholarly commentary (named, and used only to show
+  how widely a view is held) are now listed as labelled sources in `AGENTS.md`,
+  `README.md` and `NOTICE.md`.
+
 ## [1.4.1-beta] - 2026-11-17
 
 **A Share button, and a search-engine check-up.**
