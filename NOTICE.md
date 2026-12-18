@@ -38,6 +38,14 @@ for non-commercial use, under BibleProject's permission for its Posters. That
 permission can be withdrawn at any time. The posters are not part of this
 repository and are not licensed under the MIT License.
 
+## Saved maps
+
+When someone uses *Save & get link*, the arrangement of the map is stored on
+Cloudflare (Workers KV) under a random id: the layout, pinned positions and
+groups shown. Nothing personal is stored: no account, name, email or IP
+address. Anyone with a map's link can view it. Only the browser that saved it
+holds the secret key that allows saving over it.
+
 ## Libraries and fonts loaded from CDNs
 
 - [D3.js](https://d3js.org): ISC License, © Mike Bostock.

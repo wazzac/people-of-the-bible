@@ -66,10 +66,20 @@ Spirit of God are at the centre of the map.
 - **Share.** The *Share* button sends the map to a friend on X, Facebook or
   LinkedIn, or copies the link. Nothing from those sites loads until you
   choose one.
+- **Saved maps.** Arrange the map your way, then choose *Save & get link*
+  (beside the name lens). The page saves your layout, pinned figures and
+  groups, and gives you a link of your own, like
+  `https://bible-people.wazzac.dev/{id}`.
+  - **Your own map:** the browser that saved it can keep saving over it.
+  - **A map someone sent you:** anyone with the link can open it, but you can
+    only *Save as copy*, which gives you a new link of your own.
+  - No account is needed and nothing personal is stored.
 
 It's a static site: plain HTML, CSS and JavaScript (`index.html`, `main.css`,
 the data files `data-nt.js` and `data-ot.js`, and `main.js` for the app
-itself), with D3.js loaded from a CDN. There is no framework. The only build
+itself), with D3.js loaded from a CDN. There is no framework. The only server
+code is the saved-maps API in `functions/`: a few small Cloudflare Pages
+Functions that store maps in Workers KV. The only build
 step is a minify pass (esbuild) used for deployment; you don't need to install
 anything to view or edit the site locally.
 
@@ -166,6 +176,16 @@ This produces a `dist/` folder containing:
 `dist/` must be served as its own web root, because its `index.html`
 references the minified files as siblings. For example: `npx serve dist`.
 
+### Saved maps locally
+
+Saving needs the Functions and a KV store, so it works only on Cloudflare or
+under Wrangler, Cloudflare's local server:
+
+```
+npm run build
+npx wrangler pages dev dist --kv MAPS --port 8791
+```
+
 ## Deployment
 
 Hosted on Cloudflare Pages, deploying automatically on push to the connected
@@ -175,6 +195,10 @@ branch.
 - Framework preset: `None`
 - Build command: `npm run build`
 - Build output directory: `dist`
+
+**Saved maps:** create a Workers KV namespace, e.g. `BIBLE_SAVED_MAPS`, and
+bind it to the Pages project as `MAPS` (Settings → Bindings), for Production
+and Preview. Cloudflare deploys `functions/` automatically.
 
 ## Contributing
 

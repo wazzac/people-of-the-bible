@@ -70,7 +70,13 @@ No framework, no runtime dependencies — just plain files, plus a minify-only b
 - `main.css` — all CSS, using custom properties in `:root` for the color palette: one CSS var per group (e.g. `--fam`, `--twelve`, `--patri`), plus a separate `--tie-*` palette for the kinds of tie (link colors are deliberately distinct from group colors).
 - `data-nt.js` — the New Testament data, plus the link vocabulary both testaments use: `LG` (tie kinds → `--tie-*` colors), `UNSURE_RE` (the possible/disputed/traditional marker) and the `lk()` helper. That is why it must load before `data-ot.js`.
 - `data-ot.js` — the Old Testament data (same shape, `OT_` prefix).
-- `main.js` — the `DATASETS` registry and all logic (rendering, layouts, timeline, search, posters). No people data.
+- `main.js` — the `DATASETS` registry and all logic (rendering, layouts, timeline, search, posters, saved maps). No people data.
+- `functions/` and `lib/saved-maps.js` — the **saved maps** back end, the only server code: plain-JS Cloudflare Pages Functions with no npm dependencies, storing maps in a Workers KV namespace bound as `MAPS`.
+  - `functions/api/maps/index.js`: `POST /api/maps` saves a new map and returns `{ id, editKey }`. The id is a UUID; the edit key is a random secret, and KV keeps only its SHA-256 hash.
+  - `functions/api/maps/[id].js`: `GET` reads a map, anyone can. `PUT` saves over it and requires the edit key in an `X-Edit-Key` header (403 otherwise).
+  - `functions/[id].js`: `GET /{uuid}` serves the normal page with `noindex` added, or the real 404 page for an unknown id. Other single-segment paths fall through to the static files.
+  - `lib/saved-maps.js`: shared helpers, including `readMap()`, which keeps only the known shape (per testament: `layout`, `pins`, `cats`) and enforces size limits.
+  - `scripts/build.mjs` writes `dist/_routes.json`, which excludes the static files, so they never invoke a Function.
 
 The data in each `data-*.js` file, in this order:
    - `NT_CAT` / `OT_CAT` — category definitions (`label`, `color` referencing a CSS var, optional `ring`). `ring:"angel"` / `ring:"devil"` draws an extra dashed outer ring styled by `.angel-ring` / `.devil-ring` in `main.css`.
@@ -92,6 +98,7 @@ And in `main.js`:
    - `linkDash()` — line style per tie: dashed for `spec`, dash-dot for `dev`, dotted when the note matches `UNSURE_RE`.
    - D3 force simulation, rendering, search, filters, timeline drawing, pan/zoom, tooltip and detail-panel logic.
    - Layouts: **Default** (clustered by group centroid) and **Structured** (left to right, earliest to latest; each person's time comes from `LIVES`, else their `dates` text, else inferred through family links). Dragging pins a node (`fx`/`fy`). Pins and the chosen layout are saved per testament in `localStorage` (`bible-people-map:{nt|ot}:pins:v1` and `:layout:v1`).
+   - Saved maps: the *Saved map* controls beside the name lens save the arrangement (layout, pins and groups, for both testaments) to the server and move the page to `/{uuid}`. The edit keys this browser holds are kept in `localStorage` under `bible-people-map:owned:v1`; that is how the page knows a map is "Your map" (Save, Save as new) rather than a "Shared map" (Save as copy only). While a saved map is open, `savedMap` replaces `localStorage` as the store for pins, layout and groups, so opening someone else's map never overwrites your own. The controls are hidden on `file://`.
    - `POSTERS` / `POSTER_BY_BOOK` — BibleProject book-overview poster lookup table, defined near `BOOK_CODES`/`bibleUrl()` since both share the same book-name parsing (`refBookName()`). Testament-agnostic (one flat table, not `NT_`/`OT_` split) since book names are already globally unique.
 
 The dataset **is** JavaScript source in `data-nt.js` and `data-ot.js` — edit those files directly. Don't invent a JSON/YAML layer, and don't split the data further, without discussing it with the maintainer first, since either would be a real architecture change.
@@ -185,9 +192,13 @@ It cannot check sourcing — that is a read-the-NIV step. Also run `node --check
 
 To sanity-check the production build locally: `npm install` (once), then `npm run build`, then serve the `dist/` folder as its own web root — `dist/index.html` references `main.min.css` and the three `*.min.js` files as siblings, so it must be served from `dist/`, not from the repo root.
 
+Saved maps need the Functions and a KV namespace, which a plain static server doesn't have. To test them locally, run `npm run build`, then `npx wrangler pages dev dist --kv MAPS --port 8791` from the repo root. Wrangler is fetched by `npx`; don't add it to `package.json`. Its local KV store lives in `.wrangler/` (git-ignored). Stop the server when done: `wrangler` leaves `workerd.exe` processes running on Windows, which lock `dist/`.
+
 ## Deployment
 
-Cloudflare Pages. Build command: `npm run build`. Build output directory: `dist`. Pushing to `main` on GitHub deploys automatically — Cloudflare runs the esbuild minify step itself; there is nothing to build or commit locally.
+Cloudflare Pages. Build command: `npm run build`. Build output directory: `dist`. Pushing to `main` on GitHub deploys automatically — Cloudflare runs the esbuild minify step itself; there is nothing to build or commit locally. Cloudflare picks up `functions/` from the repo root on its own.
+
+Saved maps need a Workers KV namespace bound to the Pages project as `MAPS` (Settings → Bindings), for Production and Preview. Without it, the API answers 503 and saving shows an error; the rest of the site is unaffected. KV's free tier allows 1,000 writes a day, so each save, new or over an existing map, uses one.
 
 ## Working with the maintainer
 
@@ -199,6 +210,7 @@ Cloudflare Pages. Build command: `npm run build`. Build output directory: `dist`
 ## Non-goals / things not to do without asking
 
 - Don't introduce a JS framework, bundler, transpiler, or any build step beyond the existing esbuild minify pass (`scripts/build.mjs`) — this project is deliberately dependency-light, and the minify step exists only to shrink `main.css` and the three scripts for production, not to compile or bundle anything.
+- Keep the server side to the saved-maps Functions (approved by the maintainer, December 2026): plain JS, no npm dependencies, no accounts and no personal data. Ask before adding other server features or storage.
 - Don't switch translations away from NIV for quotes/references.
 - Don't assert disputed dates or traditions as settled fact.
 - Don't make anything up — no invented relationships, dates, motives or details to fill a gap in the text.

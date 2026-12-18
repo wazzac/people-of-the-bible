@@ -102,6 +102,7 @@
       <div class="ctl-group" id="clashFilters" aria-label="Highlight shared names">
         <span class="ctl-label">Name lens</span>
       </div>
+      <div class="ctl-group save-ctl" id="saveCtl" aria-label="Save this map and get a link"></div>
       <div class="ctl-group" id="catFilters" aria-label="Filter by group">
         <span class="ctl-label">Groups</span>
       </div>
@@ -193,6 +194,18 @@
       </button>
     </div>
     <input class="share-url" id="shareUrl" type="text" readonly aria-label="Link to this map">
+  </div>
+</div>
+
+<div class="sharemodal" id="saveModal" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+  <div class="sharemodal-inner">
+    <button class="sharemodal-x" id="saveClose" aria-label="Close">×</button>
+    <h3 id="saveTitle" class="modal-title">Map saved</h3>
+    <p class="share-sub" id="saveSub"></p>
+    <input class="share-url" id="saveUrl" type="text" readonly aria-label="Link to this saved map">
+    <button class="share-opt save-copy" id="saveCopy" type="button">
+      <span class="share-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><span id="saveCopyLabel">Copy link</span>
+    </button>
   </div>
 </div>
 

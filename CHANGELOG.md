@@ -8,6 +8,17 @@ once tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **Saved maps.** *Save & get link*, beside the name lens, saves your
+  arrangement of the map (layout, pinned figures and groups, for both
+  testaments) and gives it its own link, `https://bible-people.wazzac.dev/{id}`.
+  - **Your own map:** the browser that saved it can keep saving over it, or
+    save a new copy.
+  - **Anyone else's map:** you can open it, but only save your own copy.
+  - Opening a saved map never changes your own map in this browser.
+  - Runs on Cloudflare Pages Functions with Workers KV (`functions/`,
+    `lib/saved-maps.js`). Saved-map pages are kept out of search results.
+
 ### Changed
 - **John of Revelation**: the entry now names the sources of the tradition
   that he is John son of Zebedee: Justin Martyr (Dialogue with Trypho 81) and

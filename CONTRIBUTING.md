@@ -76,7 +76,10 @@ minify pass used for deployment. See the **Architecture** section of
 - `data-nt.js` — the New Testament data (`NT_PEOPLE`, `NT_LINKS`, etc.), plus
   the link helpers both datasets use (`lk()`, `LG`, `UNSURE_RE`).
 - `data-ot.js` — the Old Testament data (`OT_PEOPLE`, `OT_LINKS`, etc.).
-- `main.js` — all app logic (rendering, layouts, timeline, search, posters).
+- `main.js` — all app logic (rendering, layouts, timeline, search, posters,
+  saved maps).
+- `functions/` and `lib/saved-maps.js` — the saved-maps API (Cloudflare Pages
+  Functions and Workers KV), the only server code.
 - `scripts/validate-data.mjs` — referential-integrity check for the dataset.
 - `scripts/build.mjs` — minifies `main.css` and the three scripts into `dist/` (this is
   what Cloudflare Pages runs on deploy; you don't need to run it yourself

@@ -48,14 +48,21 @@ const tY = d => d.id===META.hub ? H*0.46 : (CENT[d.cat]?CENT[d.cat][1]:H*0.5);
 
 // --- saved-arrangement persistence (works when opened in a real browser;
 //     silently no-ops in sandboxes where storage is blocked)
+//     While a saved map (/{uuid}) is open, its arrangement lives in savedMap.maps
+//     instead, so opening someone's map never overwrites your own.
 let PIN_KEY = "bible-people-map:nt:pins:v1";
-function loadPins(){ try{ const r=localStorage.getItem(PIN_KEY); return r?JSON.parse(r):null; }catch(e){ return null; } }
+function currentPins(){
+  const d={};
+  nodes.forEach(n=>{ if(n.pinned && n.fx!=null && n.fy!=null) d[n.id]=[Math.round(n.fx*10)/10, Math.round(n.fy*10)/10]; });
+  return d;
+}
+function loadPins(){
+  if(savedMap) return (savedMap.maps[TESTAMENT]||{}).pins||null;
+  try{ const r=localStorage.getItem(PIN_KEY); return r?JSON.parse(r):null; }catch(e){ return null; }
+}
 function savePins(){
-  try{
-    const d={};
-    nodes.forEach(n=>{ if(n.pinned && n.fx!=null && n.fy!=null) d[n.id]=[Math.round(n.fx*10)/10, Math.round(n.fy*10)/10]; });
-    localStorage.setItem(PIN_KEY, JSON.stringify(d));
-  }catch(e){/* storage unavailable — session only */}
+  if(savedMap){ mapState(TESTAMENT).pins=currentPins(); refreshSaveUI(); return; }
+  try{ localStorage.setItem(PIN_KEY, JSON.stringify(currentPins())); }catch(e){/* storage unavailable — session only */}
 }
 
 // ---- module-scope graph state (rebuilt per dataset in build()) ----
@@ -81,7 +88,7 @@ function ticked(){
 }
 
 function build(){
-  selectedId=null; clashActive=null; activeCats=defaultCats(); lensShown=new Set();
+  selectedId=null; clashActive=null; activeCats=savedCats()||defaultCats(); lensShown=new Set();
   byId = Object.fromEntries(PEOPLE.map(p=>[p.id,p]));
   rawLinks = LINKS.map(l=>({...l}));
   neighbors = {}; PEOPLE.forEach(p=>neighbors[p.id]=new Set());
@@ -184,8 +191,14 @@ function fitView(dur){
 /* ---------- layout modes: "default" (clustered force layout) / "structured" (time-ordered grid) ---------- */
 let LAYOUT_KEY = "bible-people-map:nt:layout:v1";
 let layoutMode = "default", structTargets = {};
-function loadLayoutMode(){ try{ return localStorage.getItem(LAYOUT_KEY)==="structured"?"structured":"default"; }catch(e){ return "default"; } }
-function saveLayoutMode(){ try{ localStorage.setItem(LAYOUT_KEY, layoutMode); }catch(e){/* session only */} }
+function loadLayoutMode(){
+  if(savedMap) return (savedMap.maps[TESTAMENT]||{}).layout==="structured"?"structured":"default";
+  try{ return localStorage.getItem(LAYOUT_KEY)==="structured"?"structured":"default"; }catch(e){ return "default"; }
+}
+function saveLayoutMode(){
+  if(savedMap){ mapState(TESTAMENT).layout=layoutMode; refreshSaveUI(); return; }
+  try{ localStorage.setItem(LAYOUT_KEY, layoutMode); }catch(e){/* session only */}
+}
 
 // rough year for each person: LIVES bars first, then the `dates` text, then inferred from family / other ties
 let timeCache = null;
@@ -348,6 +361,7 @@ function focusNode(id, hover){
 function applyFilter(){
   applyVisibility();
   focusNode(selectedId, false);
+  if(savedMap){ mapState(TESTAMENT).cats=[...activeCats].sort(); refreshSaveUI(); }
 }
 
 /* ---------- tooltip ---------- */
@@ -1036,6 +1050,7 @@ function applyMeta(){
     (META.legend||[]).map(([v,l,s])=>`<div class="row"><span class="swatch${s?" "+s:""}" style="--c:var(${v})"></span>${l}</div>`).join("");
 }
 function loadTestament(key){
+  if(savedMap && nodes.length) captureInto(savedMap.maps); // keep this testament's arrangement before leaving it
   TESTAMENT=key;
   const ds=DATASETS[key];
   CAT=ds.CAT; PEOPLE=ds.PEOPLE; LINKS=ds.LINKS; TL_EVENTS=ds.EVENTS; TL_LIVES=ds.LIVES; META=ds.META;
@@ -1054,9 +1069,180 @@ function loadTestament(key){
   setView("network");
   document.getElementById("testOT").setAttribute("aria-pressed",(key==="ot").toString());
   document.getElementById("testNT").setAttribute("aria-pressed",(key==="nt").toString());
+  refreshSaveUI();
 }
 document.getElementById("testOT").onclick=()=>{ if(TESTAMENT!=="ot") loadTestament("ot"); };
 document.getElementById("testNT").onclick=()=>{ if(TESTAMENT!=="nt") loadTestament("nt"); };
 
+/* ---------- saved maps: save an arrangement and get its own link ----------
+   POST /api/maps saves a new map and returns { id, editKey }; the page then
+   moves to /{id}. PUT /api/maps/{id} saves over it, and the server allows that
+   only with the map's edit key. The keys this browser holds are kept in
+   localStorage (OWNED_KEY), which is how the page knows a map is yours: on
+   another browser, or after clearing site data, you can only Save as copy.
+   A saved map holds, per testament: the layout, pinned positions and groups. */
+const OWNED_KEY="bible-people-map:owned:v1";
+const MAP_PATH_RE=/^\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/?$/i;
+const saveSupported=location.protocol==="http:"||location.protocol==="https:";
+let savedMap=null;      // { id, maps:{nt,ot}, testament, snapshot } while a saved map is open
+let saveBusy=false;
+
+function mapState(t){ return savedMap.maps[t]||(savedMap.maps[t]={}); }
+function savedCats(){
+  const c=savedMap && (savedMap.maps[TESTAMENT]||{}).cats;
+  return Array.isArray(c) ? new Set(c.filter(k=>CAT[k])) : null;
+}
+function ownedMaps(){ try{ return JSON.parse(localStorage.getItem(OWNED_KEY))||{}; }catch(e){ return {}; } }
+function rememberOwned(id,key){ try{ const o=ownedMaps(); o[id]=key; localStorage.setItem(OWNED_KEY, JSON.stringify(o)); }catch(e){/* can't remember: later saves become copies */} }
+const editKeyFor=id=>ownedMaps()[id]||null;
+const mapUrl=id=>location.origin+"/"+id;
+
+// the arrangement on screen now, for the active testament
+function captureInto(maps){
+  maps[TESTAMENT]={ layout:layoutMode, pins:currentPins(), cats:[...activeCats].sort() };
+  return maps;
+}
+// both testaments, same shape as captureInto, so "unsaved changes" compares like with like
+function normalizeMaps(maps){
+  const out={};
+  ["nt","ot"].forEach(t=>{
+    const m=(maps&&maps[t])||{}, cat=DATASETS[t].CAT;
+    const cats=Array.isArray(m.cats)?m.cats:(DATASETS[t].META.defaultCats||Object.keys(cat));
+    out[t]={ layout:m.layout==="structured"?"structured":"default", pins:m.pins||{}, cats:cats.filter(k=>cat[k]).sort() };
+  });
+  return out;
+}
+// everything a save sends: the open map, or (from your own map) this browser's saved arrangements
+function payload(){
+  let maps;
+  if(savedMap) maps=JSON.parse(JSON.stringify(savedMap.maps));
+  else{
+    maps={};
+    ["nt","ot"].forEach(t=>{
+      if(t===TESTAMENT) return;
+      try{
+        const p=localStorage.getItem("bible-people-map:"+t+":pins:v1"), l=localStorage.getItem("bible-people-map:"+t+":layout:v1");
+        if(p||l) maps[t]={ layout:l==="structured"?"structured":"default", pins:p?JSON.parse(p):{} };
+      }catch(e){}
+    });
+  }
+  captureInto(maps);
+  return { v:1, testament:TESTAMENT, maps };
+}
+// which testament the map opens on isn't counted as a change; the arrangements are
+const isDirty=()=>!!savedMap && JSON.stringify(payload().maps)!==savedMap.snapshot;
+
+const saveCtl=document.getElementById("saveCtl");
+const saveStatus=msg=>{ const s=document.getElementById("saveStatus"); if(s) s.textContent=msg||""; };
+function refreshSaveUI(){
+  if(!saveCtl) return;
+  if(!saveSupported){ saveCtl.hidden=true; return; }
+  const status=(document.getElementById("saveStatus")||{}).textContent||"";
+  const btn=(id,label,title,cls)=>`<button type="button" class="chip mini${cls?" "+cls:""}" id="${id}" title="${title}">${label}</button>`;
+  let html='<span class="ctl-label">Saved map</span>';
+  if(!savedMap){
+    html+=btn("mapSaveNew","Save &amp; get link","Save this arrangement and get a link you can share");
+  }else{
+    const mine=!!editKeyFor(savedMap.id), dirty=isDirty();
+    html+=`<span class="map-tag${mine?" mine":""}" title="${mapUrl(savedMap.id)}">${mine?"Your map":"Shared map"}${dirty?" · unsaved changes":""}</span>`;
+    if(mine) html+=btn("mapSave","Save","Save your changes to this link",dirty?"map-dirty":"");
+    html+=btn("mapSaveAs",mine?"Save as new":"Save as copy",mine?"Save a copy with a new link":"Save your own copy with a new link; this map belongs to someone else");
+    html+=btn("mapCopy","Copy link","Copy this map's link");
+    html+=btn("mapClose","Close","Back to your own map");
+  }
+  html+=`<span class="save-status" id="saveStatus" role="status" aria-live="polite">${status}</span>`;
+  saveCtl.innerHTML=html;
+  const on=(id,fn)=>{ const b=document.getElementById(id); if(b){ b.onclick=fn; b.disabled=saveBusy; } };
+  on("mapSaveNew",()=>saveMap(true));
+  on("mapSave",()=>saveMap(false));
+  on("mapSaveAs",()=>saveMap(true));
+  on("mapCopy",()=>openSaveModal(savedMap.id,false));
+  on("mapClose",()=>{ if(!isDirty() || window.confirm("Leave this map? Unsaved changes will be lost.")) location.href="/"; });
+  const s=document.getElementById("mapSave"); if(s && !isDirty()) s.disabled=true;
+}
+
+async function saveMap(asNew){
+  if(saveBusy) return;
+  const body=payload(), id=savedMap&&savedMap.id, key=id&&editKeyFor(id);
+  if(!asNew && !key) asNew=true;
+  saveBusy=true; saveStatus("Saving…"); refreshSaveUI();
+  try{
+    const res=await fetch(asNew?"/api/maps":"/api/maps/"+id,{
+      method:asNew?"POST":"PUT",
+      headers:{"content-type":"application/json", ...(asNew?{}:{"x-edit-key":key})},
+      body:JSON.stringify(body)
+    });
+    const out=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(out.error||"Saving isn't available here; it needs the live site.");
+    if(asNew){
+      rememberOwned(out.id,out.editKey);
+      savedMap={ id:out.id, maps:normalizeMaps(body.maps), testament:body.testament };
+      history.pushState({map:out.id},"","/"+out.id);
+    }
+    savedMap.snapshot=JSON.stringify(normalizeMaps(body.maps));
+    saveBusy=false; saveStatus(asNew?"":"Saved"); refreshSaveUI();
+    if(asNew) openSaveModal(out.id,true);
+    else setTimeout(()=>{ if(!saveBusy){ saveStatus(""); refreshSaveUI(); } },2200);
+  }catch(err){
+    saveBusy=false;
+    saveStatus(err && err.message && !/fetch|network/i.test(err.message) ? err.message : "Saving needs the live site and a connection.");
+    refreshSaveUI();
+  }
+}
+
+// opens a saved map from the address; falls back to your own map if it can't be loaded
+async function openMapFromPath(){
+  const m=saveSupported && location.pathname.match(MAP_PATH_RE);
+  if(!m) return false;
+  const id=m[1].toLowerCase();
+  try{
+    const res=await fetch("/api/maps/"+id);
+    if(!res.ok) throw new Error();
+    const out=await res.json();
+    const maps=normalizeMaps(out.data&&out.data.maps);
+    savedMap={ id, maps, testament:out.data.testament==="ot"?"ot":"nt" };
+    savedMap.snapshot=JSON.stringify(maps);
+    return true;
+  }catch(e){
+    saveStatus("That saved map could not be loaded; showing your own map.");
+    return false;
+  }
+}
+
+/* save modal: the link to a saved map, with a copy button */
+const saveModal=document.getElementById("saveModal");
+const saveUrlBox=document.getElementById("saveUrl");
+let saveModalReturn=null;
+function openSaveModal(id,justSaved){
+  saveModalReturn=document.activeElement;
+  document.getElementById("saveTitle").textContent=justSaved?"Map saved":"Link to this map";
+  document.getElementById("saveSub").textContent=justSaved
+    ? "Anyone with this link sees your arrangement. Only this browser can save changes to it; anyone else can save their own copy."
+    : "Anyone with this link sees this arrangement.";
+  saveUrlBox.value=mapUrl(id);
+  saveModal.classList.add("show");
+  document.getElementById("saveCopy").focus();
+}
+function closeSaveModal(){ saveModal.classList.remove("show"); if(saveModalReturn && saveModalReturn.focus) saveModalReturn.focus(); }
+document.getElementById("saveClose").onclick=closeSaveModal;
+saveModal.addEventListener("click",e=>{ if(e.target===saveModal) closeSaveModal(); });
+saveUrlBox.onfocus=()=>saveUrlBox.select();
+document.getElementById("saveCopy").onclick=async()=>{
+  const lbl=document.getElementById("saveCopyLabel"), b=document.getElementById("saveCopy");
+  let ok=false;
+  try{ ok=await Promise.race([navigator.clipboard.writeText(saveUrlBox.value).then(()=>true), new Promise(r=>setTimeout(()=>r(false),1000))]); }catch(_){ }
+  if(!ok){ saveUrlBox.focus(); saveUrlBox.select(); try{ ok=document.execCommand("copy"); }catch(_){ } }
+  lbl.textContent=ok?"Link copied":"Press Ctrl+C to copy";
+  b.classList.toggle("copied",ok);
+  setTimeout(()=>{ lbl.textContent="Copy link"; b.classList.remove("copied"); },2200);
+};
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && saveModal.classList.contains("show")){ e.stopImmediatePropagation(); closeSaveModal(); } }, true);
+// back/forward between your map and a saved one: reload, so each address shows what it names
+window.addEventListener("popstate",()=>location.reload());
+window.addEventListener("beforeunload",e=>{ if(isDirty() && editKeyFor(savedMap.id)){ e.preventDefault(); e.returnValue=""; } });
+
 // ---- initial load ----
-loadTestament("nt");
+(async()=>{
+  const opened=await openMapFromPath();
+  loadTestament(opened ? savedMap.testament : "nt");
+})();
