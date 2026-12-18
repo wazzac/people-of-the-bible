@@ -46,4 +46,11 @@ for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.
   if (existsSync(`${root}/${file}`)) cpSync(`${root}/${file}`, `${dist}/${file}`);
 }
 
+// Cloudflare Pages Functions (functions/) serve the saved-map API and the
+// /{uuid} addresses. Every other file is static: list them here so those
+// requests never invoke a Function (each invocation counts against the free tier).
+const STATIC = ["/", "/index.html", "/main.min.css", ...SCRIPTS.map(n => `/${n}.min.js`),
+  "/favicon.svg", "/apple-touch-icon.png", "/og-image.png", "/404.html", "/robots.txt", "/sitemap.xml"];
+writeFileSync(`${dist}/_routes.json`, JSON.stringify({ version: 1, include: ["/*"], exclude: STATIC }, null, 2) + "\n", "utf8");
+
 console.log("Built to dist/");

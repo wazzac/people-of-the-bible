@@ -296,7 +296,18 @@
     cursor:pointer;font-size:22px;line-height:1;
   }
   .sharemodal-x:hover{color:var(--vellum)}
-  #shareTitle{font-family:var(--display);font-size:19px;font-weight:600;margin:0 28px 4px 0;color:var(--gold)}
+  #shareTitle,.modal-title{font-family:var(--display);font-size:19px;font-weight:600;margin:0 28px 4px 0;color:var(--gold)}
+  .save-copy{width:100%;margin-top:10px}
+
+  /* ---------- saved maps (beside the name lens) ---------- */
+  .save-ctl[hidden]{display:none}
+  .save-ctl .chip:disabled{opacity:.45;cursor:default}
+  .save-ctl .chip:disabled:hover{border-color:var(--edge);color:var(--muted)}
+  .save-ctl .map-dirty{color:var(--vellum);border-color:var(--gold);background:color-mix(in srgb, var(--gold) 18%, var(--panel))}
+  .map-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--muted);padding:4px 9px;border-radius:999px;border:1px dashed var(--edge)}
+  .map-tag.mine{color:var(--gold);border-color:var(--gold-dim)}
+  .save-status{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted-2)}
+  .save-status:empty{display:none}
   .share-sub{margin:0 0 16px;color:var(--muted);font-style:italic;font-size:15px}
   .share-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .share-opt{
