@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
-## [Unreleased]
+## [1.4.2-beta] - 2026-11-19
 
 ### Added
 - **Saved maps.** *Save & get link*, beside the name lens, saves your
