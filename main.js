@@ -32,9 +32,69 @@ const gLabels = gRoot.append("g");
 
 const tooltip = d3.select("#tooltip");
 
-// zoom
-const zoom = d3.zoom().scaleExtent([0.3,3.2]).on("zoom", e=>gRoot.attr("transform", e.transform));
+// zoom and pan. A plain drag on empty space draws a selection box (see
+// "selecting several figures" below), so panning is: hold Space and drag, or
+// drag with the middle mouse button. Touch keeps one-finger pan and pinch zoom.
+let spaceHeld=false, overStage=false;
+const zoom = d3.zoom().scaleExtent([0.3,3.2])
+  .filter(e=> e.type==="wheel" || e.type.startsWith("touch")
+    || (e.type==="mousedown" && (e.button===1 || (e.button===0 && spaceHeld))))
+  .on("start", e=>{ if(e.sourceEvent && e.sourceEvent.type==="mousedown") svg.classed("panning",true); })
+  .on("zoom", e=>gRoot.attr("transform", e.transform))
+  .on("end", ()=>svg.classed("panning",false));
+// registered before the zoom's own mousedown listener, which stops propagation:
+// stops the middle button's autoscroll and text selection during a box drag
+svg.on("mousedown.guard", e=>{ if(e.button===1 || marquee) e.preventDefault(); });
 svg.call(zoom).on("dblclick.zoom", null);
+svg.on("mouseenter.space",()=>{ overStage=true; }).on("mouseleave.space",()=>{ overStage=false; });
+const isTextField=t=>t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+function setSpace(on){ spaceHeld=on; svg.classed("pan-ready",on); }
+document.addEventListener("keydown",e=>{
+  if(e.code!=="Space" || isTextField(e.target) || !overStage) return;
+  e.preventDefault(); // no page scroll, and no click on a focused button
+  if(!spaceHeld) setSpace(true);
+});
+document.addEventListener("keyup",e=>{ if(e.code==="Space" && spaceHeld){ e.preventDefault(); setSpace(false); } });
+window.addEventListener("blur",()=>setSpace(false));
+
+/* ---------- selecting several figures ----------
+   Drag on empty space to draw a box: everyone visible inside it is selected
+   (Shift, Ctrl or Cmd adds to the selection; Shift/Ctrl/Cmd+click toggles one).
+   Dragging any selected figure then moves the whole group, and pins them all.
+   Escape, or a click on empty space, clears the selection. */
+let multiSel=new Set(), marquee=null, suppressClickUntil=0;
+const marqueeRect=svg.append("rect").attr("class","marquee").style("display","none");
+function paintSel(){ if(nodeSel) nodeSel.classed("msel",d=>multiSel.has(d.id)); }
+function clearSel(){ if(multiSel.size){ multiSel.clear(); paintSel(); } }
+function toggleSel(id){ multiSel.has(id)?multiSel.delete(id):multiSel.add(id); paintSel(); }
+svg.on("pointerdown.marquee", e=>{
+  if(e.button!==0 || spaceHeld || e.pointerType==="touch") return;
+  if(e.target.closest && e.target.closest(".node-hit")) return;
+  const [x,y]=d3.pointer(e, svg.node()), add=e.shiftKey||e.ctrlKey||e.metaKey;
+  marquee={x0:x,y0:y,base:new Set(add?multiSel:[]),add,moved:false};
+  svg.node().setPointerCapture(e.pointerId);
+});
+svg.on("pointermove.marquee", e=>{
+  if(!marquee) return;
+  const [x,y]=d3.pointer(e, svg.node());
+  if(!marquee.moved && Math.hypot(x-marquee.x0,y-marquee.y0)<4) return;
+  marquee.moved=true;
+  const x0=Math.min(x,marquee.x0), x1=Math.max(x,marquee.x0), y0=Math.min(y,marquee.y0), y1=Math.max(y,marquee.y0);
+  marqueeRect.style("display",null).attr("x",x0).attr("y",y0).attr("width",x1-x0).attr("height",y1-y0);
+  const t=d3.zoomTransform(svg.node());
+  multiSel=new Set(marquee.base);
+  nodes.forEach(n=>{ if(!shown(n.id)) return; const sx=t.applyX(n.x), sy=t.applyY(n.y);
+    if(sx>=x0 && sx<=x1 && sy>=y0 && sy<=y1) multiSel.add(n.id); });
+  paintSel();
+});
+function endMarquee(){
+  if(!marquee) return;
+  if(marquee.moved) suppressClickUntil=performance.now()+400; // the drag ends in a click: don't close the panel
+  else if(!marquee.add) clearSel();
+  marqueeRect.style("display","none");
+  marquee=null;
+}
+svg.on("pointerup.marquee", endMarquee).on("pointercancel.marquee", endMarquee);
 
 // cluster centres by category (from the active dataset's META)
 function centroids(){
@@ -120,19 +180,40 @@ function build(){
     .attr("stroke-dasharray", linkDash);
 
   gNodes.selectAll("*").remove();
+  multiSel.clear();
+  // dragging a selected figure moves the whole selection; any other moves alone
+  let dragGroup=[], dragFrom=null, dragMoved=false;
   nodeSel = gNodes.selectAll("g.node").data(nodes).join("g")
     .attr("class","node-hit")
     .call(d3.drag()
-      .on("start",(e,d)=>{ if(!prefersReduced && !e.active) sim.alphaTarget(.25).restart(); d.fx=d.x; d.fy=d.y; })
-      .on("drag",(e,d)=>{ d.fx=e.x; d.fy=e.y; if(prefersReduced) ticked(); })
-      .on("end",(e,d)=>{ if(!prefersReduced && !e.active) sim.alphaTarget(0); d.pinned=true; syncPins(); savePins(); }))
+      .filter(e=>!spaceHeld && !e.ctrlKey && !e.button) // Space+drag pans, even over a figure
+      .on("start",(e,d)=>{
+        const mod=e.sourceEvent && (e.sourceEvent.shiftKey||e.sourceEvent.metaKey);
+        if(!multiSel.has(d.id) && !mod) clearSel();
+        dragGroup = multiSel.has(d.id) ? nodes.filter(n=>multiSel.has(n.id) && shown(n.id)) : [d];
+        dragGroup.forEach(n=>{ n.fx=n.x; n.fy=n.y; n._dx=n.x; n._dy=n.y; });
+        dragFrom=[e.x,e.y]; dragMoved=false;
+        if(!prefersReduced && !e.active) sim.alphaTarget(.25).restart(); })
+      .on("drag",e=>{
+        const dx=e.x-dragFrom[0], dy=e.y-dragFrom[1];
+        if(dx||dy){ dragMoved=true; svg.classed("dragging",true); }
+        dragGroup.forEach(n=>{ n.fx=n._dx+dx; n.fy=n._dy+dy; });
+        if(prefersReduced) ticked(); })
+      .on("end",e=>{
+        if(!prefersReduced && !e.active) sim.alphaTarget(0);
+        svg.classed("dragging",false);
+        // a click on one figure pins it, as before; a group is pinned only when it was moved
+        if(dragMoved || dragGroup.length===1) dragGroup.forEach(n=>{ n.pinned=true; });
+        else dragGroup.forEach(n=>{ if(!n.pinned){ n.fx=null; n.fy=null; } });
+        dragGroup.forEach(n=>{ delete n._dx; delete n._dy; });
+        dragGroup=[]; syncPins(); savePins(); }))
     .on("mouseenter",(e,d)=>{ if(!clashActive) focusNode(d.id,true); showTip(e,d); })
     .on("mousemove", moveTip)
     .on("mouseleave",()=>{ if(!clashActive && !selectedId) focusNode(null); hideTip(); })
     .on("dblclick",(e,d)=>{ e.stopPropagation(); if(d.pinned){ d.pinned=false; d.fx=null; d.fy=null; syncPins(); savePins();
         if(prefersReduced){ for(let i=0;i<120;i++) sim.tick(); ticked(); }
         else { sim.alphaTarget(.2).restart(); setTimeout(()=>sim.alphaTarget(0),650); } } })
-    .on("click",(e,d)=>{ e.stopPropagation(); selectPerson(d.id); });
+    .on("click",(e,d)=>{ e.stopPropagation(); if(e.shiftKey||e.ctrlKey||e.metaKey){ toggleSel(d.id); return; } selectPerson(d.id); });
 
   nodeSel.filter(d=>d.halo).append("circle").attr("class","halo").attr("r",d=>d.w+7).attr("stroke-width",1.4);
   nodeSel.filter(d=>d.halo===2).append("circle").attr("class","halo").attr("r",d=>d.w+12).attr("stroke-width",1).attr("opacity",.32);
@@ -142,6 +223,7 @@ function build(){
     .attr("stroke", d=> d.id===META.hub ? "#f4d989" : "rgba(15,19,28,.85)")
     .attr("stroke-width", d=> d.id===META.hub?2:1.5);
   nodeSel.filter(d=>CAT[d.cat]&&CAT[d.cat].ring).append("circle").attr("class",d=>CAT[d.cat].ring+"-ring").attr("r",d=>d.w+3.5);
+  nodeSel.append("circle").attr("class","sel-ring").attr("r",d=>d.w+5);
   nodeSel.append("circle").attr("class","pin-tack").attr("r",3.1)
     .attr("cx",d=>d.w*0.72).attr("cy",d=>-d.w*0.72)
     .attr("fill","var(--gold)").attr("stroke","var(--ink)").attr("stroke-width",1)
@@ -389,7 +471,7 @@ function roleLine(d){
 const panel=document.getElementById("panel");
 const panelScroll=document.getElementById("panelScroll");
 document.getElementById("panelClose").onclick=()=>{ closePanel(); };
-svg.on("click",()=>{ if(selectedId){ closePanel(); } });
+svg.on("click",()=>{ if(performance.now()<suppressClickUntil) return; if(selectedId){ closePanel(); } });
 svg.on("dblclick",()=>{
   let any=false;
   nodes.forEach(n=>{ if(n.pinned){ n.pinned=false; n.fx=null; n.fy=null; any=true; } });
@@ -1053,7 +1135,7 @@ window.addEventListener("resize",()=>{
 });
 
 // keyboard: Escape closes
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(shareModal.classList.contains("show")) closeShareModal(); else if(posterModal.classList.contains("show")) closePosterModal(); else if(lensPop && !lensPop.hidden) closeLensPop(); else if(clashActive) clearClash(); else if(filterDrawer.classList.contains("open")) closeFilterDrawer(); else closePanel(); } });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if(shareModal.classList.contains("show")) closeShareModal(); else if(posterModal.classList.contains("show")) closePosterModal(); else if(lensPop && !lensPop.hidden) closeLensPop(); else if(multiSel.size) clearSel(); else if(clashActive) clearClash(); else if(filterDrawer.classList.contains("open")) closeFilterDrawer(); else closePanel(); } });
 
 /* ---------- mobile filter drawer ---------- */
 const filtersToggle=document.getElementById("filtersToggle");

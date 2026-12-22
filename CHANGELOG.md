@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.6.0-beta] - 2026-12-22
+
+### Added
+- **Moving several figures at once.** Drag on empty space to draw a selection
+  box; Shift-, Ctrl- or Cmd-click adds or removes a figure. Dragging any
+  selected figure moves the whole group and pins them all. Escape, or a click
+  on empty space, clears the selection.
+
+### Changed
+- **Pointer and panning.** The pointer is a hand only over a figure, and a
+  normal arrow elsewhere. Because a drag on empty space now selects, panning
+  the map is Space+drag or middle-button drag. Phones and tablets still pan
+  with one finger. The hint under the map says so.
+
 ## [1.5.0-beta] - 2026-12-22
 
 ### Added

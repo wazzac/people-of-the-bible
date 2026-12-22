@@ -51,6 +51,10 @@ Spirit of God are at the centre of the map.
 - **Layouts.** **Default** gives the clustered view. **Structured** lays people
   out left to right, earliest to latest. Dragging a figure pins it in place in
   either layout, and double-clicking releases it.
+- **Moving a group.** Drag on empty space to draw a box around several figures
+  (Shift-click adds or removes one), then drag any of them to move the whole
+  group. Hold Space and drag, or drag with the middle mouse button, to pan the
+  map; on a phone or tablet, pan with one finger.
 - **Groups.** Filter the map by group. The page opens with the main groups on.
   The *Main*, *All* and *None* buttons switch groups in bulk.
 - **Name lens.** Many biblical figures share a name: several Marys, Jameses,
