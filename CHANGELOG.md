@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.6.2-beta] - 2026-12-22
+
+### Added
+- **Site version in the footer.** The credits line now ends with the version
+  (e.g. "v1.6.2-beta"), linking to this changelog. The build stamps it from
+  `package.json`, so the live site always shows the version deployed.
+- **My saved maps.** A new button in the saved-map controls opens a list of
+  every map saved from this browser, newest first, with when each was saved
+  and last changed, which testament it opens on, and how many figures it pins.
+  Choosing one opens it. The list is kept in this browser's storage, so it is
+  empty in another browser or after clearing the site's data.
+
+### Fixed
+- Leaving a saved map with unsaved changes (*Close*, or opening another map)
+  asked twice; it now asks once.
+
 ## [1.6.1-beta] - 2026-12-22
 
 ### Changed

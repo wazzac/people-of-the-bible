@@ -77,6 +77,10 @@ Spirit of God are at the centre of the map.
   - **Your own map:** the browser that saved it can keep saving over it.
   - **A map someone sent you:** anyone with the link can open it, but you can
     only *Save as copy*, which gives you a new link of your own.
+  - **My saved maps** lists every map saved from this browser, with when it
+    was saved, so a link you forgot to bookmark isn't lost. The list lives in
+    this browser only: another browser, or clearing the site's data, starts
+    with an empty list.
   - No account is needed and nothing personal is stored.
 
 It's a static site: plain HTML, CSS and JavaScript (`index.html`, `main.css`,

@@ -201,6 +201,22 @@
   .credits a.give{opacity:.7;text-decoration-style:dotted}
   .credits a.give:hover{opacity:1}
   .credits .nowrap{white-space:nowrap}
+  .credits a.site-version{text-decoration-style:dotted}
+
+  /* ---------- your saved maps (list modal) ---------- */
+  .maps-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:min(60vh,420px);overflow:auto}
+  .maps-item{
+    width:100%;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;
+    background:var(--panel-2);border:1px solid var(--edge);color:var(--vellum);font:inherit;
+  }
+  .maps-item:hover,.maps-item:focus-visible{border-color:var(--gold-dim);background:color-mix(in srgb, var(--gold) 12%, var(--panel-2))}
+  .maps-item:disabled{opacity:.5;cursor:default}
+  .maps-item:disabled:hover{border-color:var(--edge);background:var(--panel-2)}
+  .maps-item.current{border-color:var(--gold-dim)}
+  .maps-when{font-family:var(--mono);font-size:12px;letter-spacing:.03em}
+  .maps-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;color:var(--muted)}
+  .maps-tag{color:var(--gold);margin-left:6px}
+  .maps-empty{font-style:italic;color:var(--muted)}
 
   .legend{
     position:absolute;right:14px;bottom:14px;background:rgba(19,24,34,.86);border:1px solid var(--edge);

@@ -1189,6 +1189,12 @@ const MAP_PATH_RE=/^\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0
 const saveSupported=location.protocol==="http:"||location.protocol==="https:";
 let savedMap=null;      // { id, maps:{nt,ot}, testament, snapshot } while a saved map is open
 let saveBusy=false;
+let leaveConfirmed=false; // set once the page's own "leave this map?" was answered, so the browser doesn't ask again
+// go to another address, asking first if this map has unsaved changes
+function leaveTo(url){
+  if(isDirty() && !window.confirm("Leave this map? Unsaved changes will be lost.")) return;
+  leaveConfirmed=true; location.href=url;
+}
 
 function mapState(t){ return savedMap.maps[t]||(savedMap.maps[t]={}); }
 function savedCats(){
@@ -1253,6 +1259,7 @@ function refreshSaveUI(){
     html+=btn("mapCopy","Copy link","Copy this map's link");
     html+=btn("mapClose","Close","Back to your own map");
   }
+  if(Object.keys(ownedMaps()).length) html+=btn("mapList","My saved maps","Open a map you saved from this browser");
   html+=`<span class="save-status" id="saveStatus" role="status" aria-live="polite">${status}</span>`;
   saveCtl.innerHTML=html;
   const on=(id,fn)=>{ const b=document.getElementById(id); if(b){ b.onclick=fn; b.disabled=saveBusy; } };
@@ -1260,7 +1267,8 @@ function refreshSaveUI(){
   on("mapSave",()=>saveMap(false));
   on("mapSaveAs",()=>saveMap(true));
   on("mapCopy",()=>openSaveModal(savedMap.id,false));
-  on("mapClose",()=>{ if(!isDirty() || window.confirm("Leave this map? Unsaved changes will be lost.")) location.href="/"; });
+  on("mapClose",()=>leaveTo("/"));
+  on("mapList",openMapsModal);
   const s=document.getElementById("mapSave"); if(s && !isDirty()) s.disabled=true;
 }
 
@@ -1341,9 +1349,66 @@ document.getElementById("saveCopy").onclick=async()=>{
 };
 document.getElementById("saveShareInstagram").onclick=e=>shareToInstagram(e,saveUrlBox,document.getElementById("saveInstagramLabel"),SAVED_SHARE_TEXT);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && saveModal.classList.contains("show")){ e.stopImmediatePropagation(); closeSaveModal(); } }, true);
+
+/* your saved maps: every map whose edit key this browser holds (OWNED_KEY).
+   The browser keeps only the ids and keys, so the dates, opening testament and
+   pin counts are read from the server when the list opens. */
+const mapsModal=document.getElementById("mapsModal"), mapsList=document.getElementById("mapsList");
+let mapsModalReturn=null;
+const fmtWhen=iso=>{ const d=new Date(iso); return isNaN(d) ? "" : d.toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}); };
+function openMapsModal(){
+  mapsModalReturn=document.activeElement;
+  const ids=Object.keys(ownedMaps());
+  mapsList.innerHTML="";
+  const msg=t=>{ const li=document.createElement("li"); li.className="maps-empty"; li.textContent=t; mapsList.appendChild(li); };
+  if(!ids.length) msg("You haven't saved a map in this browser yet.");
+  else msg("Loading…");
+  mapsModal.classList.add("show");
+  document.getElementById("mapsClose").focus();
+  if(!ids.length) return;
+  Promise.all(ids.slice(0,100).map(id=>fetch("/api/maps/"+id)
+      .then(r=>r.ok ? r.json().then(o=>({id,ok:true,o})) : {id,ok:false,gone:r.status===404})
+      .catch(()=>({id,ok:false}))))
+    .then(rows=>{
+      // newest first; maps the server couldn't read go last
+      rows.sort((a,b)=>(b.ok?Date.parse(b.o.updated)||0:-1)-(a.ok?Date.parse(a.o.updated)||0:-1));
+      mapsList.innerHTML="";
+      rows.forEach(r=>{
+        const li=document.createElement("li"), b=document.createElement("button");
+        b.type="button"; b.className="maps-item"+(savedMap&&savedMap.id===r.id?" current":"");
+        const when=document.createElement("span"); when.className="maps-when";
+        const meta=document.createElement("span"); meta.className="maps-meta";
+        if(r.ok){
+          const d=r.o.data||{}, m=d.maps||{}, pins=t=>Object.keys((m[t]||{}).pins||{}).length;
+          when.textContent="Saved "+fmtWhen(r.o.created);
+          const bits=[];
+          if(r.o.updated && r.o.updated!==r.o.created) bits.push("last changed "+fmtWhen(r.o.updated));
+          bits.push("opens on the "+(d.testament==="ot"?"Old":"New")+" Testament");
+          bits.push(`${pins("nt")} pinned NT · ${pins("ot")} pinned OT`);
+          meta.textContent=bits.join(" · ");
+        }else{
+          when.textContent=r.gone?"No longer available":"Couldn't load the details";
+          meta.textContent=r.id;
+          if(r.gone) b.disabled=true;
+        }
+        if(savedMap&&savedMap.id===r.id){ const tag=document.createElement("span"); tag.className="maps-tag"; tag.textContent="· open now"; when.appendChild(tag); }
+        b.append(when,meta);
+        b.title=mapUrl(r.id);
+        b.onclick=()=>{
+          if(savedMap&&savedMap.id===r.id){ closeMapsModal(); return; }
+          leaveTo("/"+r.id);
+        };
+        li.appendChild(b); mapsList.appendChild(li);
+      });
+    });
+}
+function closeMapsModal(){ mapsModal.classList.remove("show"); if(mapsModalReturn && mapsModalReturn.focus) mapsModalReturn.focus(); }
+document.getElementById("mapsClose").onclick=closeMapsModal;
+mapsModal.addEventListener("click",e=>{ if(e.target===mapsModal) closeMapsModal(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && mapsModal.classList.contains("show")){ e.stopImmediatePropagation(); closeMapsModal(); } }, true);
 // back/forward between your map and a saved one: reload, so each address shows what it names
 window.addEventListener("popstate",()=>location.reload());
-window.addEventListener("beforeunload",e=>{ if(isDirty() && editKeyFor(savedMap.id)){ e.preventDefault(); e.returnValue=""; } });
+window.addEventListener("beforeunload",e=>{ if(!leaveConfirmed && isDirty() && editKeyFor(savedMap.id)){ e.preventDefault(); e.returnValue=""; } });
 
 // ---- initial load ----
 (async()=>{

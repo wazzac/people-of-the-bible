@@ -38,6 +38,14 @@ for (const name of SCRIPTS) {
   if (!html.includes(tag)) throw new Error(`index.html has no <script ${tag}>`);
   html = html.replace(tag, `src="${name}.min.js"`);
 }
+// the footer's version comes from package.json, so the live site always shows
+// the version being deployed
+const { version } = JSON.parse(readFileSync(`${root}/package.json`, "utf8"));
+const VERSION_RE = /(<a id="siteVersion"[^>]*>)v[^<]*(<\/a>)/;
+const shown = html.match(VERSION_RE);
+if (!shown) throw new Error('index.html has no <a id="siteVersion"> footer link');
+if (!shown[0].includes(`>v${version}<`)) console.warn(`index.html footer says ${shown[0].replace(/<[^>]+>/g, "")}; stamping v${version} from package.json`);
+html = html.replace(VERSION_RE, `$1v${version}$2`);
 writeFileSync(`${dist}/index.html`, html, "utf8");
 
 // static files copied as-is (robots.txt, sitemap.xml and 404.html are for search

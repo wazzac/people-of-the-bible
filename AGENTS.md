@@ -49,7 +49,7 @@ The maintainer's rules (decided once the New Testament was complete):
 
 ## Attribution
 
-The site credits both sources in the UI itself. A small line under the interaction hint (bottom-left of the graph, `.credits` in `index.html`) reads "Data drawn from Scripture and tradition · sources: Bible.com (give) · BibleProject.com (give)". It links to https://www.bible.com and https://bibleproject.com, and each "(give)" links to that organisation's giving page. It ends with "· built by Warren Coetzee as an open-source project": the name links to the maintainer's site, https://wazzac.dev, and "open-source project" to https://github.com/wazzac. Keep this in place; if the on-page wording changes, update it here too.
+The site credits both sources in the UI itself. A small line under the interaction hint (bottom-left of the graph, `.credits` in `index.html`) reads "Data drawn from Scripture and tradition · sources: Bible.com (give) · BibleProject.com (give)". It links to https://www.bible.com and https://bibleproject.com, and each "(give)" links to that organisation's giving page. It continues "· built by Warren Coetzee as an open-source project": the name links to the maintainer's site, https://wazzac.dev, and "open-source project" to https://github.com/wazzac. It ends with the site version (`#siteVersion`, e.g. "v1.6.2-beta"), linking to `CHANGELOG.md` on GitHub. Keep this in place; if the on-page wording changes, update it here too.
 
 ## Search engines
 
@@ -98,7 +98,7 @@ And in `main.js`:
    - `linkDash()` — line style per tie: dashed for `spec`, dash-dot for `dev`, dotted when the note matches `UNSURE_RE`.
    - D3 force simulation, rendering, search, filters, timeline drawing, pan/zoom, tooltip and detail-panel logic.
    - Layouts: **Default** (clustered by group centroid) and **Structured** (left to right, earliest to latest; each person's time comes from `LIVES`, else their `dates` text, else inferred through family links). Dragging pins a node (`fx`/`fy`). A plain drag on empty space pans; Shift+drag there draws a selection box (`multiSel`; the `d3.zoom` filter leaves Shift drags to it), and dragging a selected node moves and pins the whole group. Touch keeps one-finger pan. Pins and the chosen layout are saved per testament in `localStorage` (`bible-people-map:{nt|ot}:pins:v1` and `:layout:v1`).
-   - Saved maps: the *Saved map* controls beside the name lens save the arrangement (layout, pins and groups, for both testaments) to the server and move the page to `/{uuid}`. The edit keys this browser holds are kept in `localStorage` under `bible-people-map:owned:v1`; that is how the page knows a map is "Your map" (Save, Save as new) rather than a "Shared map" (Save as copy only). While a saved map is open, `savedMap` replaces `localStorage` as the store for pins, layout and groups, so opening someone else's map never overwrites your own. The controls are hidden on `file://`.
+   - Saved maps: *My saved maps* (`#mapsModal`) lists the maps whose edit keys this browser holds, reading each one's dates from `GET /api/maps/{id}` when it opens. The *Saved map* controls beside the name lens save the arrangement (layout, pins and groups, for both testaments) to the server and move the page to `/{uuid}`. The edit keys this browser holds are kept in `localStorage` under `bible-people-map:owned:v1`; that is how the page knows a map is "Your map" (Save, Save as new) rather than a "Shared map" (Save as copy only). While a saved map is open, `savedMap` replaces `localStorage` as the store for pins, layout and groups, so opening someone else's map never overwrites your own. The controls are hidden on `file://`.
    - `POSTERS` / `POSTER_BY_BOOK` — BibleProject book-overview poster lookup table, defined near `BOOK_CODES`/`bibleUrl()` since both share the same book-name parsing (`refBookName()`). Testament-agnostic (one flat table, not `NT_`/`OT_` split) since book names are already globally unique.
 
 The dataset **is** JavaScript source in `data-nt.js` and `data-ot.js` — edit those files directly. Don't invent a JSON/YAML layer, and don't split the data further, without discussing it with the maintainer first, since either would be a real architecture change.
@@ -203,7 +203,7 @@ Saved maps need a Workers KV namespace bound to the Pages project as `MAPS` (Set
 ## Working with the maintainer
 
 - **Don't commit or push unless asked.** When asked, commit to `main` with a title in the form `main: <summary>` and a body of no more than three sentences.
-- **Don't create release tags** — the maintainer tags releases. When preparing a release, date the `CHANGELOG.md` section (`## [x.y.z-beta] - YYYY-MM-DD`) and set the same version in `package.json` and `package-lock.json`.
+- **Don't create release tags** — the maintainer tags releases. When preparing a release, date the `CHANGELOG.md` section (`## [x.y.z-beta] - YYYY-MM-DD`) and set the same version in `package.json` and `package-lock.json`. Also update the footer version (`#siteVersion` in `index.html`), so the unbuilt page shows it too; `scripts/build.mjs` stamps the version from `package.json` into `dist/index.html` anyway, and warns if the two differ.
 - Record notable changes in `CHANGELOG.md` (Keep a Changelog format) as you go.
 - When a fact's source is unclear, or a choice would change the architecture, ask rather than guess.
 

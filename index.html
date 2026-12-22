@@ -128,6 +128,7 @@
       <div class="credits" id="credits">
         Data drawn from Scripture and tradition · sources: <a href="https://www.bible.com" target="_blank" rel="noopener noreferrer">Bible.com</a> <a href="https://www.youversion.com/giving" target="_blank" rel="noopener noreferrer" class="give">(give)</a> · <a href="https://bibleproject.com" target="_blank" rel="noopener noreferrer">BibleProject.com</a> <a href="https://bibleproject.com/give/" target="_blank" rel="noopener noreferrer" class="give">(give)</a>
         · <span class="nowrap">built by <a href="https://wazzac.dev" target="_blank" rel="noopener">Warren Coetzee</a></span> as an <a href="https://github.com/wazzac" target="_blank" rel="noopener">open-source project</a>
+        · <a id="siteVersion" class="site-version" href="https://github.com/wazzac/people-of-the-bible/blob/main/CHANGELOG.md" target="_blank" rel="noopener" title="What's new in this version">v1.6.2-beta</a>
       </div>
     </div>
 
@@ -223,6 +224,15 @@
       </button>
     </div>
     <input class="share-url" id="saveUrl" type="text" readonly aria-label="Link to this saved map">
+  </div>
+</div>
+
+<div class="sharemodal" id="mapsModal" role="dialog" aria-modal="true" aria-labelledby="mapsTitle">
+  <div class="sharemodal-inner">
+    <button class="sharemodal-x" id="mapsClose" aria-label="Close">×</button>
+    <h3 id="mapsTitle" class="modal-title">Your saved maps</h3>
+    <p class="share-sub">Maps saved from this browser. The list is kept in this browser only: in another browser, or after clearing this site's data, it is empty.</p>
+    <ul class="maps-list" id="mapsList"></ul>
   </div>
 </div>
 
