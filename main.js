@@ -32,13 +32,13 @@ const gLabels = gRoot.append("g");
 
 const tooltip = d3.select("#tooltip");
 
-// zoom and pan. A plain drag on empty space draws a selection box (see
-// "selecting several figures" below), so panning is: hold Space and drag, or
-// drag with the middle mouse button. Touch keeps one-finger pan and pinch zoom.
-let spaceHeld=false, overStage=false;
+// zoom and pan. A plain drag on empty space pans (so does a middle-button
+// drag); Shift+drag on empty space draws a selection box instead (see
+// "selecting several figures" below). Touch keeps one-finger pan and pinch zoom.
+let overStage=false;
 const zoom = d3.zoom().scaleExtent([0.3,3.2])
   .filter(e=> e.type==="wheel" || e.type.startsWith("touch")
-    || (e.type==="mousedown" && (e.button===1 || (e.button===0 && spaceHeld))))
+    || (e.type==="mousedown" && (e.button===1 || (e.button===0 && !e.shiftKey))))
   .on("start", e=>{ if(e.sourceEvent && e.sourceEvent.type==="mousedown") svg.classed("panning",true); })
   .on("zoom", e=>gRoot.attr("transform", e.transform))
   .on("end", ()=>svg.classed("panning",false));
@@ -46,20 +46,18 @@ const zoom = d3.zoom().scaleExtent([0.3,3.2])
 // stops the middle button's autoscroll and text selection during a box drag
 svg.on("mousedown.guard", e=>{ if(e.button===1 || marquee) e.preventDefault(); });
 svg.call(zoom).on("dblclick.zoom", null);
-svg.on("mouseenter.space",()=>{ overStage=true; }).on("mouseleave.space",()=>{ overStage=false; });
-const isTextField=t=>t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-function setSpace(on){ spaceHeld=on; svg.classed("pan-ready",on); }
-document.addEventListener("keydown",e=>{
-  if(e.code!=="Space" || isTextField(e.target) || !overStage) return;
-  e.preventDefault(); // no page scroll, and no click on a focused button
-  if(!spaceHeld) setSpace(true);
-});
-document.addEventListener("keyup",e=>{ if(e.code==="Space" && spaceHeld){ e.preventDefault(); setSpace(false); } });
-window.addEventListener("blur",()=>setSpace(false));
+// a crosshair while Shift is held over the map, to show a drag will select
+svg.on("mouseenter.mod",e=>{ overStage=true; svg.classed("select-ready",e.shiftKey); })
+   .on("mousemove.mod",e=>svg.classed("select-ready",e.shiftKey))
+   .on("mouseleave.mod",()=>{ overStage=false; svg.classed("select-ready",false); });
+document.addEventListener("keydown",e=>{ if(e.key==="Shift" && overStage) svg.classed("select-ready",true); });
+document.addEventListener("keyup",e=>{ if(e.key==="Shift") svg.classed("select-ready",false); });
+window.addEventListener("blur",()=>svg.classed("select-ready",false));
 
 /* ---------- selecting several figures ----------
-   Drag on empty space to draw a box: everyone visible inside it is selected
-   (Shift, Ctrl or Cmd adds to the selection; Shift/Ctrl/Cmd+click toggles one).
+   Shift+drag on empty space draws a box: everyone visible inside it is
+   selected (add Ctrl or Cmd to keep the current selection too), and
+   Shift/Ctrl/Cmd+click on a figure adds or removes it.
    Dragging any selected figure then moves the whole group, and pins them all.
    Escape, or a click on empty space, clears the selection. */
 let multiSel=new Set(), marquee=null, suppressClickUntil=0;
@@ -68,9 +66,9 @@ function paintSel(){ if(nodeSel) nodeSel.classed("msel",d=>multiSel.has(d.id)); 
 function clearSel(){ if(multiSel.size){ multiSel.clear(); paintSel(); } }
 function toggleSel(id){ multiSel.has(id)?multiSel.delete(id):multiSel.add(id); paintSel(); }
 svg.on("pointerdown.marquee", e=>{
-  if(e.button!==0 || spaceHeld || e.pointerType==="touch") return;
+  if(e.button!==0 || !e.shiftKey || e.pointerType==="touch") return;
   if(e.target.closest && e.target.closest(".node-hit")) return;
-  const [x,y]=d3.pointer(e, svg.node()), add=e.shiftKey||e.ctrlKey||e.metaKey;
+  const [x,y]=d3.pointer(e, svg.node()), add=e.ctrlKey||e.metaKey;
   marquee={x0:x,y0:y,base:new Set(add?multiSel:[]),add,moved:false};
   svg.node().setPointerCapture(e.pointerId);
 });
@@ -90,7 +88,6 @@ svg.on("pointermove.marquee", e=>{
 function endMarquee(){
   if(!marquee) return;
   if(marquee.moved) suppressClickUntil=performance.now()+400; // the drag ends in a click: don't close the panel
-  else if(!marquee.add) clearSel();
   marqueeRect.style("display","none");
   marquee=null;
 }
@@ -186,7 +183,7 @@ function build(){
   nodeSel = gNodes.selectAll("g.node").data(nodes).join("g")
     .attr("class","node-hit")
     .call(d3.drag()
-      .filter(e=>!spaceHeld && !e.ctrlKey && !e.button) // Space+drag pans, even over a figure
+      .filter(e=>!e.ctrlKey && !e.button)
       .on("start",(e,d)=>{
         const mod=e.sourceEvent && (e.sourceEvent.shiftKey||e.sourceEvent.metaKey);
         if(!multiSel.has(d.id) && !mod) clearSel();
@@ -471,7 +468,8 @@ function roleLine(d){
 const panel=document.getElementById("panel");
 const panelScroll=document.getElementById("panelScroll");
 document.getElementById("panelClose").onclick=()=>{ closePanel(); };
-svg.on("click",()=>{ if(performance.now()<suppressClickUntil) return; if(selectedId){ closePanel(); } });
+// a click on empty space (not the end of a pan or a box drag) clears the selection and closes the panel
+svg.on("click",e=>{ if(performance.now()<suppressClickUntil || e.shiftKey) return; clearSel(); if(selectedId){ closePanel(); } });
 svg.on("dblclick",()=>{
   let any=false;
   nodes.forEach(n=>{ if(n.pinned){ n.pinned=false; n.fx=null; n.fy=null; any=true; } });

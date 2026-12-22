@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.6.1-beta] - 2026-12-22
+
+### Changed
+- **Panning is a plain drag again.** A drag on empty space pans the map, as it
+  did before 1.6.0, and the Space+drag pan is gone (middle-button drag still
+  pans). To select a group, hold **Shift** and drag a box; the pointer turns
+  to a crosshair while Shift is held over the map. Ctrl or Cmd with Shift adds
+  to the current selection. A click on empty space clears it.
+
 ## [1.6.0-beta] - 2026-12-22
 
 ### Added
