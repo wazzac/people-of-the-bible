@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.5.0-beta] - 2026-12-22
+
+### Added
+- **Sharing a saved map.** The saved-map link dialog now has X, Facebook,
+  LinkedIn and Instagram, beside *Copy link*.
+- **Instagram** in the main *Share* dialog too. Instagram has no web page for
+  sharing links, so on phones it opens the device's share sheet. On other
+  devices it copies the link and opens instagram.com.
+
+### Fixed
+- A saved map's page now gives its own address as `og:url` and drops the
+  canonical link to the home page, so a Facebook or LinkedIn post links to the
+  map, not the front page.
+
 ## [1.4.2-beta] - 2026-11-19
 
 ### Added

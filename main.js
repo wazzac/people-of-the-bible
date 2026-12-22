@@ -806,6 +806,33 @@ function closePosterModal(){
   posterImg.removeAttribute("src");
 }
 
+/* ---------- copying a link, and Instagram ----------
+   copyFrom() copies a link box's address, falling back to selecting it for
+   Ctrl+C. Instagram has no web page for sharing a link: on phones and tablets
+   the device's own share sheet offers Instagram; elsewhere the link is copied
+   and instagram.com opens in a new tab (the link's own href), to paste it into
+   a post, story or message. */
+async function copyFrom(box){
+  let ok=false;
+  try{ ok=await Promise.race([navigator.clipboard.writeText(box.value).then(()=>true), new Promise(r=>setTimeout(()=>r(false),1000))]); }catch(_){ }
+  if(!ok){ box.focus(); box.select(); try{ ok=document.execCommand("copy"); }catch(_){ } }
+  return ok;
+}
+function flashLabel(btn,lbl,text,ok,reset){
+  lbl.textContent=text; btn.classList.toggle("copied",ok);
+  setTimeout(()=>{ lbl.textContent=reset; btn.classList.remove("copied"); },2600);
+}
+async function shareToInstagram(e,box,lbl,text){
+  const a=e.currentTarget, data={ title:"People of the Bible", text, url:box.value };
+  if(navigator.share && (!navigator.canShare || navigator.canShare(data)) && matchMedia("(pointer:coarse)").matches){
+    e.preventDefault();
+    try{ await navigator.share(data); }catch(_){ }
+    return;
+  }
+  const ok=await copyFrom(box);
+  flashLabel(a,lbl,ok?"Link copied: paste it in Instagram":"Copy the link below first",ok,"Instagram");
+}
+
 /* ---------- share ----------
    Links to each network's own share page, opened in a new tab. Nothing is
    loaded from those networks until someone chooses one. Always shares the
@@ -822,14 +849,10 @@ shareUrlBox.value=SHARE_URL;
 shareUrlBox.onfocus=()=>shareUrlBox.select();
 const shareCopy=document.getElementById("shareCopy"), shareCopyLabel=document.getElementById("shareCopyLabel");
 shareCopy.onclick=async()=>{
-  let ok=false;
-  // the clipboard API can sit waiting on a permission prompt, so give it a second, then fall back
-  try{ ok=await Promise.race([navigator.clipboard.writeText(SHARE_URL).then(()=>true), new Promise(r=>setTimeout(()=>r(false),1000))]); }catch(_){ }
-  if(!ok){ shareUrlBox.focus(); shareUrlBox.select(); try{ ok=document.execCommand("copy"); }catch(_){ } }
-  shareCopyLabel.textContent=ok?"Link copied":"Press Ctrl+C to copy";
-  shareCopy.classList.toggle("copied",ok);
-  setTimeout(()=>{ shareCopyLabel.textContent="Copy link"; shareCopy.classList.remove("copied"); },2200);
+  const ok=await copyFrom(shareUrlBox);
+  flashLabel(shareCopy,shareCopyLabel,ok?"Link copied":"Press Ctrl+C to copy",ok,"Copy link");
 };
+document.getElementById("shareInstagram").onclick=e=>shareToInstagram(e,shareUrlBox,document.getElementById("shareInstagramLabel"),SHARE_TEXT);
 const shareBtn=document.getElementById("shareBtn");
 shareBtn.onclick=()=>{ shareModal.classList.add("show"); document.getElementById("shareX").focus(); };
 function closeShareModal(){ shareModal.classList.remove("show"); shareBtn.focus(); }
@@ -1213,13 +1236,18 @@ async function openMapFromPath(){
 const saveModal=document.getElementById("saveModal");
 const saveUrlBox=document.getElementById("saveUrl");
 let saveModalReturn=null;
+const SAVED_SHARE_TEXT="My map of People of the Bible: who's who in Scripture, from Genesis to Revelation";
 function openSaveModal(id,justSaved){
   saveModalReturn=document.activeElement;
   document.getElementById("saveTitle").textContent=justSaved?"Map saved":"Link to this map";
   document.getElementById("saveSub").textContent=justSaved
     ? "Anyone with this link sees your arrangement. Only this browser can save changes to it; anyone else can save their own copy."
     : "Anyone with this link sees this arrangement.";
-  saveUrlBox.value=mapUrl(id);
+  const url=mapUrl(id);
+  saveUrlBox.value=url;
+  document.getElementById("saveShareX").href=`https://x.com/intent/post?text=${enc(SAVED_SHARE_TEXT)}&url=${enc(url)}`;
+  document.getElementById("saveShareFacebook").href=`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`;
+  document.getElementById("saveShareLinkedIn").href=`https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`;
   saveModal.classList.add("show");
   document.getElementById("saveCopy").focus();
 }
@@ -1228,14 +1256,10 @@ document.getElementById("saveClose").onclick=closeSaveModal;
 saveModal.addEventListener("click",e=>{ if(e.target===saveModal) closeSaveModal(); });
 saveUrlBox.onfocus=()=>saveUrlBox.select();
 document.getElementById("saveCopy").onclick=async()=>{
-  const lbl=document.getElementById("saveCopyLabel"), b=document.getElementById("saveCopy");
-  let ok=false;
-  try{ ok=await Promise.race([navigator.clipboard.writeText(saveUrlBox.value).then(()=>true), new Promise(r=>setTimeout(()=>r(false),1000))]); }catch(_){ }
-  if(!ok){ saveUrlBox.focus(); saveUrlBox.select(); try{ ok=document.execCommand("copy"); }catch(_){ } }
-  lbl.textContent=ok?"Link copied":"Press Ctrl+C to copy";
-  b.classList.toggle("copied",ok);
-  setTimeout(()=>{ lbl.textContent="Copy link"; b.classList.remove("copied"); },2200);
+  const ok=await copyFrom(saveUrlBox);
+  flashLabel(document.getElementById("saveCopy"),document.getElementById("saveCopyLabel"),ok?"Link copied":"Press Ctrl+C to copy",ok,"Copy link");
 };
+document.getElementById("saveShareInstagram").onclick=e=>shareToInstagram(e,saveUrlBox,document.getElementById("saveInstagramLabel"),SAVED_SHARE_TEXT);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && saveModal.classList.contains("show")){ e.stopImmediatePropagation(); closeSaveModal(); } }, true);
 // back/forward between your map and a saved one: reload, so each address shows what it names
 window.addEventListener("popstate",()=>location.reload());

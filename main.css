@@ -297,7 +297,7 @@
   }
   .sharemodal-x:hover{color:var(--vellum)}
   #shareTitle,.modal-title{font-family:var(--display);font-size:19px;font-weight:600;margin:0 28px 4px 0;color:var(--gold)}
-  .save-copy{width:100%;margin-top:10px}
+  .share-wide{grid-column:1 / -1} /* Copy link spans the row under the four networks */
 
   /* ---------- saved maps (beside the name lens) ---------- */
   .save-ctl[hidden]{display:none}
