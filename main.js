@@ -1203,6 +1203,7 @@ function savedCats(){
 }
 function ownedMaps(){ try{ return JSON.parse(localStorage.getItem(OWNED_KEY))||{}; }catch(e){ return {}; } }
 function rememberOwned(id,key){ try{ const o=ownedMaps(); o[id]=key; localStorage.setItem(OWNED_KEY, JSON.stringify(o)); }catch(e){/* can't remember: later saves become copies */} }
+function forgetOwned(id){ try{ const o=ownedMaps(); delete o[id]; localStorage.setItem(OWNED_KEY, JSON.stringify(o)); }catch(e){} }
 const editKeyFor=id=>ownedMaps()[id]||null;
 const mapUrl=id=>location.origin+"/"+id;
 
@@ -1398,9 +1399,41 @@ function openMapsModal(){
           if(savedMap&&savedMap.id===r.id){ closeMapsModal(); return; }
           leaveTo("/"+r.id);
         };
-        li.appendChild(b); mapsList.appendChild(li);
+        // a map the server no longer has can only be dropped from the list
+        const del=document.createElement("button");
+        del.type="button"; del.className="maps-del";
+        del.textContent=r.gone?"Remove":"Delete";
+        del.title=r.gone?"Remove this entry from your list":"Delete this map for good";
+        del.setAttribute("aria-label",(r.gone?"Remove ":"Delete ")+(r.ok?"the map saved "+fmtWhen(r.o.created):"map "+r.id));
+        del.onclick=()=>deleteSavedMap(r,li,del,meta);
+        li.className="maps-row";
+        li.append(b,del); mapsList.appendChild(li);
       });
     });
+}
+async function deleteSavedMap(r,li,del,meta){
+  const current=!!(savedMap&&savedMap.id===r.id);
+  const gone=()=>{
+    forgetOwned(r.id); li.remove();
+    if(current){ leaveConfirmed=true; location.href="/"; return; }
+    if(!mapsList.children.length){ const e=document.createElement("li"); e.className="maps-empty"; e.textContent="You have no saved maps in this browser."; mapsList.appendChild(e); }
+    refreshSaveUI();
+    document.getElementById("mapsClose").focus();
+  };
+  if(r.gone){ gone(); return; }
+  const ask="Delete this saved map for good? Anyone with its link will no longer be able to open it. This can't be undone."
+    +(current?"\n\nIt is open now, so you'll go back to your own map.":"");
+  if(!window.confirm(ask)) return;
+  del.disabled=true; del.textContent="Deleting…";
+  try{
+    const res=await fetch("/api/maps/"+r.id,{ method:"DELETE", headers:{"x-edit-key":editKeyFor(r.id)||""} });
+    if(res.ok || res.status===404){ gone(); return; }
+    const out=await res.json().catch(()=>({}));
+    throw new Error(out.error||"");
+  }catch(err){
+    del.disabled=false; del.textContent="Delete";
+    meta.textContent=(err && err.message && !/fetch|network/i.test(err.message)) ? err.message : "Couldn't delete it; deleting needs the live site and a connection.";
+  }
 }
 function closeMapsModal(){ mapsModal.classList.remove("show"); if(mapsModalReturn && mapsModalReturn.focus) mapsModalReturn.focus(); }
 document.getElementById("mapsClose").onclick=closeMapsModal;

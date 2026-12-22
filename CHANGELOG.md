@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.6.3-beta] - 2026-12-22
+
+### Added
+- **Delete a saved map.** Each map in *My saved maps* now has a Delete
+  button. After a confirm, the map is removed from the server for good (its
+  link stops working for everyone) and from this browser's list. Only the
+  browser that saved a map holds its edit key, so only it can delete the map.
+  A map the server no longer has shows Remove instead, which just drops it
+  from the list. Deleting the map that is open goes back to your own map.
+
 ## [1.6.2-beta] - 2026-12-22
 
 ### Added

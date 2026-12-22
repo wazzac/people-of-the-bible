@@ -217,6 +217,14 @@
   .maps-meta{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;color:var(--muted)}
   .maps-tag{color:var(--gold);margin-left:6px}
   .maps-empty{font-style:italic;color:var(--muted)}
+  .maps-row{display:flex;gap:8px;align-items:stretch}
+  .maps-row .maps-item{flex:1;min-width:0}
+  .maps-del{
+    flex:none;padding:0 12px;border-radius:10px;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.03em;
+    background:var(--panel-2);border:1px solid var(--edge);color:var(--muted);
+  }
+  .maps-del:hover,.maps-del:focus-visible{color:var(--tie-conf);border-color:color-mix(in srgb, var(--tie-conf) 60%, var(--edge))}
+  .maps-del:disabled{opacity:.6;cursor:default}
 
   .legend{
     position:absolute;right:14px;bottom:14px;background:rgba(19,24,34,.86);border:1px solid var(--edge);

@@ -80,7 +80,8 @@ Spirit of God are at the centre of the map.
   - **My saved maps** lists every map saved from this browser, with when it
     was saved, so a link you forgot to bookmark isn't lost. The list lives in
     this browser only: another browser, or clearing the site's data, starts
-    with an empty list.
+    with an empty list. From the list you can also **delete** one of your maps
+    for good: its link stops working for everyone who has it.
   - No account is needed and nothing personal is stored.
 
 It's a static site: plain HTML, CSS and JavaScript (`index.html`, `main.css`,
