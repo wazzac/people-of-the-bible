@@ -673,7 +673,7 @@ function posterLabel(row){
 }
 function closePanel(){ selectedId=null; panel.classList.remove("open"); focusNode(null,false); }
 function centerOn(id){
-  const n=byId[id]; if(n.x==null) return;
+  const n=nodes.find(x=>x.id===id); if(!n || n.x==null) return; // positions live on the nodes, not in byId
   const t=d3.zoomTransform(svg.node());
   const k=Math.max(t.k,1.1);
   svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity.translate(W/2-k*n.x, (H*0.46)-k*n.y).scale(k));
@@ -939,6 +939,14 @@ function closeShareModal(){ shareModal.classList.remove("show"); shareBtn.focus(
 document.getElementById("shareClose").onclick=closeShareModal;
 shareModal.addEventListener("click",e=>{ if(e.target===shareModal) closeShareModal(); });
 
+/* ---------- about ---------- */
+const aboutModal=document.getElementById("aboutModal"), aboutBtn=document.getElementById("aboutBtn");
+function closeAbout(){ aboutModal.classList.remove("show"); aboutBtn.focus(); }
+aboutBtn.onclick=()=>{ aboutModal.classList.add("show"); document.getElementById("aboutClose").focus(); };
+document.getElementById("aboutClose").onclick=closeAbout;
+aboutModal.addEventListener("click",e=>{ if(e.target===aboutModal) closeAbout(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && aboutModal.classList.contains("show")){ e.stopImmediatePropagation(); closeAbout(); } }, true);
+
 /* ---------- search ---------- */
 const search=document.getElementById("searchBox");
 search.addEventListener("input",()=>{
@@ -1145,7 +1153,6 @@ svg.on("click.drawer",()=>{ if(filterDrawer.classList.contains("open")) closeFil
 
 /* ---------- testament switching ---------- */
 function applyMeta(){
-  document.getElementById("appKicker").textContent=META.kicker||"";
   document.getElementById("appTitle").textContent=META.title||"";
   document.getElementById("appSubtitle").textContent=META.subtitle||"";
   document.getElementById("graph").setAttribute("aria-label",META.graphLabel||"");
@@ -1443,8 +1450,35 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape" && mapsModal.classL
 window.addEventListener("popstate",()=>location.reload());
 window.addEventListener("beforeunload",e=>{ if(!leaveConfirmed && isDirty() && editKeyFor(savedMap.id)){ e.preventDefault(); e.returnValue=""; } });
 
+/* ---------- links into the map ----------
+   /?testament=ot, ?person={id}, ?name={shared name} and ?view=timeline open the
+   map there. An id can exist in both testaments, so links to a person or a name
+   should give the testament too; without it, the New Testament is tried first. */
+function readDeepLink(){
+  const q=new URLSearchParams(location.search), person=q.get("person"), nm=(q.get("name")||"").toLowerCase();
+  const asked=q.get("testament"), order=asked==="ot"?["ot","nt"]:["nt","ot"];
+  const nameIn=t=>(DATASETS[t].META.clashNames||[]).find(n=>n.toLowerCase()===nm);
+  const byPerson=person && order.find(t=>DATASETS[t].PEOPLE.some(p=>p.id===person));
+  if(byPerson) return { testament:byPerson, person };
+  const byName=nm && order.find(nameIn);
+  if(byName) return { testament:byName, name:nameIn(byName) };
+  return { testament:order[0], timeline:q.get("view")==="timeline" };
+}
+function followDeepLink(link){
+  if(link.timeline) setView("timeline");
+  else if(link.name) toggleClash(link.name);
+  else if(link.person){
+    selectPerson(link.person);
+    // centre once the opening layout has been framed (see runLayout), unless the reader has moved on
+    setTimeout(()=>{ if(selectedId===link.person) centerOn(link.person); },1700);
+  }
+}
+
 // ---- initial load ----
 (async()=>{
   const opened=await openMapFromPath();
-  loadTestament(opened ? savedMap.testament : "nt");
+  if(opened){ loadTestament(savedMap.testament); return; }
+  const link=readDeepLink();
+  loadTestament(link.testament);
+  followDeepLink(link);
 })();

@@ -5406,7 +5406,6 @@ const OT_LIVES = [
 ];
 
 const OT_META = {
-  kicker:"A relational map",
   title:"People of the Old Testament",
   subtitle:"From Adam and the patriarchs through Moses, the judges, the kings, and the prophets to the exile and return — and who is who among the many kings and prophets who share a name.",
   graphLabel:"Relationship network of Old Testament figures",

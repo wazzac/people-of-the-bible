@@ -56,8 +56,8 @@
 <div class="app">
   <header>
     <div class="brand">
-      <span class="kicker" id="appKicker">A relational map</span>
-      <h1 id="appTitle">People of the New Testament</h1>
+      <h1 class="kicker">People of the Bible</h1>
+      <h2 class="title" id="appTitle">People of the New Testament</h2>
       <p class="subtitle" id="appSubtitle">Jesus at the centre: his family, the Twelve, those he met and healed, the church of Acts and Paul's letters, and the angels of the Gospels, Acts and Revelation — and who is who among the many Johns, Jameses, Marys, Simons and Herods.</p>
     </div>
     <div class="toggles">
@@ -125,10 +125,14 @@
       <div class="hint" id="hint">
         <b>Click</b> a figure for their story · <b>hover</b> to trace ties · <b>drag</b> to pin in place · <b>drag empty space</b> to pan · <b>Shift</b>+drag to select a group · <b>double-click</b> to release · scroll to zoom
       </div>
+      <div class="credits explore">
+        <button type="button" id="aboutBtn" aria-haspopup="dialog">About this map</button>
+        · <span class="names">Shared names: <a href="/names/mary">Mary</a> · <a href="/names/john">John</a> · <a href="/names/james">James</a> · <a href="/names/herod">Herod</a> · <a href="/names/zechariah">Zechariah</a> ·</span> <a href="/names/">All shared names</a>
+      </div>
       <div class="credits" id="credits">
         Data drawn from Scripture and tradition · sources: <a href="https://www.bible.com" target="_blank" rel="noopener noreferrer">Bible.com</a> <a href="https://www.youversion.com/giving" target="_blank" rel="noopener noreferrer" class="give">(give)</a> · <a href="https://bibleproject.com" target="_blank" rel="noopener noreferrer">BibleProject.com</a> <a href="https://bibleproject.com/give/" target="_blank" rel="noopener noreferrer" class="give">(give)</a>
         · <span class="nowrap">built by <a href="https://wazzac.dev" target="_blank" rel="noopener">Warren Coetzee</a></span> as an <a href="https://github.com/wazzac" target="_blank" rel="noopener">open-source project</a>
-        · <a id="siteVersion" class="site-version" href="https://github.com/wazzac/people-of-the-bible/blob/main/CHANGELOG.md" target="_blank" rel="noopener" title="What's new in this version">v1.6.3-beta</a>
+        · <a id="siteVersion" class="site-version" href="https://github.com/wazzac/people-of-the-bible/blob/main/CHANGELOG.md" target="_blank" rel="noopener" title="What's new in this version">v1.7.0-beta</a>
       </div>
     </div>
 
@@ -153,7 +157,7 @@
 </div>
 
 <noscript>
-  <p style="padding:16px;color:#9AA1B2">People of the Bible is an interactive map of who's who in the Bible, from Genesis to Revelation: the patriarchs, Moses, the judges, the kings and prophets of Israel and Judah, Jesus and his family, the Twelve, and the early church, with God as Father, Son and Holy Spirit at the centre. Every person and tie is drawn from the NIV text. It needs JavaScript to draw the map.</p>
+  <p style="padding:16px;color:#9AA1B2">People of the Bible is an interactive map of who's who in the Bible, from Genesis to Revelation: the patriarchs, Moses, the judges, the kings and prophets of Israel and Judah, Jesus and his family, the Twelve, and the early church, with God as Father, Son and Holy Spirit at the centre. Every person and tie is drawn from the NIV text. It needs JavaScript to draw the map. The <a href="/names/" style="color:#E6B84C">shared names pages</a> work without it.</p>
 </noscript>
 
 <div class="tooltip" id="tooltip" role="status"></div>
@@ -198,6 +202,21 @@
       </button>
     </div>
     <input class="share-url" id="shareUrl" type="text" readonly aria-label="Link to this map">
+  </div>
+</div>
+
+<div class="sharemodal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+  <div class="sharemodal-inner about-inner">
+    <button class="sharemodal-x" id="aboutClose" aria-label="Close">×</button>
+    <h2 id="aboutTitle" class="modal-title">About this map</h2>
+    <p>People of the Bible is a free, interactive map of who's who in the Bible, from Genesis to Revelation. It shows how people are connected: families, disciples, kings, prophets, rivals and the early church. Click anyone for their story, the passages to read, and everyone they are tied to. The timeline shows who lived when.</p>
+    <h3>Where it comes from</h3>
+    <p>The people and their ties are drawn from the Bible in the NIV. Where the text is silent or unclear, the map says so. Estimated dates carry an asterisk (*), and anything from church tradition or the historical record is labelled.</p>
+    <h3>Which Mary? Which James?</h3>
+    <p>Many people in the Bible share a name. These pages tell them apart: <a href="/names/mary">Mary</a>, <a href="/names/john">John</a>, <a href="/names/james">James</a>, <a href="/names/simon">Simon</a>, <a href="/names/judas">Judas</a>, <a href="/names/joseph">Joseph</a>, <a href="/names/herod">Herod</a>, <a href="/names/philip">Philip</a>, <a href="/names/zechariah">Zechariah</a>, <a href="/names/pharaoh">Pharaoh</a>, <a href="/names/jonathan">Jonathan</a> and <a href="/names/azariah">Azariah</a>, or <a href="/names/">see every shared name</a>.</p>
+    <h3>Start exploring</h3>
+    <p><a href="/?testament=nt">New Testament map</a> · <a href="/?testament=ot">Old Testament map</a> · <a href="/?testament=nt&amp;view=timeline">New Testament timeline</a> · <a href="/?testament=ot&amp;view=timeline">Old Testament timeline</a></p>
+    <p class="about-notice">Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide.</p>
   </div>
 </div>
 

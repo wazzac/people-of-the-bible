@@ -1,0 +1,33 @@
+/* Shared-name pages (/names/…), built by scripts/name-pages.mjs. The colors
+   (:root) come from main.css: the build puts that block in front of this file. */
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:760px;padding:22px 20px 40px;background:var(--ink);color:var(--vellum);font:18px/1.55 var(--serif)}
+a{color:var(--gold);text-underline-offset:3px;text-decoration-color:var(--gold-dim)}
+a:hover{text-decoration-color:var(--gold)}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2}
+h1{font-size:clamp(25px,5vw,36px);margin:22px 0 10px}
+h2{font-size:22px;color:var(--gold);margin:38px 0 12px}
+h3{font-size:19px;margin:0 0 4px}
+h4{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+p{margin:0 0 12px}
+.crumbs,.meta,.refs,.prevnext,.unsure{font-family:var(--mono);font-size:12.5px}
+.crumbs{color:var(--muted)}
+.lead{font-size:20px;font-style:italic}
+.glance,.family{padding-left:20px;margin:0}
+.glance li{margin-bottom:7px}
+article{background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--c);border-radius:10px;padding:18px 20px 8px;margin-bottom:16px;scroll-margin-top:16px;overflow-wrap:anywhere}
+article:target{border-color:var(--gold)}
+.meta,.alias,.note{color:var(--muted)}
+.alias{font-style:italic}
+.warn{border-left:2px solid var(--gold-dim);padding-left:12px}
+.warn b{color:var(--gold)}
+.unsure{color:var(--muted);border:1px dotted var(--muted);border-radius:4px;padding:0 5px}
+.refs{display:flex;flex-wrap:wrap;gap:4px 14px}
+.onmap{display:inline-block;font:12.5px var(--mono);border:1px solid var(--gold-dim);border-radius:999px;padding:7px 14px;text-decoration:none}
+.onmap:hover{background:rgba(230,184,76,.14)}
+.prevnext{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:32px;padding-top:16px;border-top:1px solid var(--edge)}
+.index{list-style:none;padding:0;margin:24px 0}
+.index li{padding:9px 0;border-bottom:1px solid var(--edge)}
+.index a{font-weight:600;margin-right:6px}
+.index span{color:var(--muted)}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--edge);color:var(--muted);font-size:14.5px}

@@ -60,6 +60,13 @@ Spirit of God are at the centre of the map.
 - **Name lens.** Many biblical figures share a name: several Marys, Jameses,
   Johns, Zechariahs, Joashes and more. The lens shows everyone with a given name
   side by side, so they are easy to tell apart.
+- **Shared-name pages.** The same comparison as plain pages that need no
+  JavaScript, one per shared name, such as
+  [`/names/mary`](https://bible-people.wazzac.dev/names/mary), with an index at
+  [`/names/`](https://bible-people.wazzac.dev/names/).
+- **Links into the map.** `/?testament=ot&person=deborah`,
+  `/?testament=nt&name=Mary` and `/?testament=ot&view=timeline` open the map at
+  that place.
 - **Timeline view.**
   - People are laid out by estimated lifespan or time in office, alongside key
     events such as the Exodus and the fall of Jerusalem.
@@ -88,9 +95,10 @@ It's a static site: plain HTML, CSS and JavaScript (`index.html`, `main.css`,
 the data files `data-nt.js` and `data-ot.js`, and `main.js` for the app
 itself), with D3.js loaded from a CDN. There is no framework. The only server
 code is the saved-maps API in `functions/`: a few small Cloudflare Pages
-Functions that store maps in Workers KV. The only build
-step is a minify pass (esbuild) used for deployment; you don't need to install
-anything to view or edit the site locally.
+Functions that store maps in Workers KV. The build step, used for deployment,
+minifies the files (esbuild) and writes the shared-name pages and the sitemap
+from the data. You don't need to install anything to view or edit the map
+locally.
 
 ## Sources
 
@@ -167,9 +175,10 @@ dangling relationship links:
 node scripts/validate-data.mjs
 ```
 
-### Production build (minification)
+### Production build
 
-Deployment runs a minify-only build step so the site ships smaller CSS and JS.
+Deployment runs a build step that minifies the CSS and JS and writes the
+shared-name pages.
 To run it locally:
 
 ```
@@ -180,7 +189,10 @@ npm run build
 This produces a `dist/` folder containing:
 - a minified `main.min.css`, `data-nt.min.js`, `data-ot.min.js` and
   `main.min.js`;
-- an `index.html` rewritten to reference them.
+- an `index.html` rewritten to reference them;
+- the shared-name pages in `names/`, with `names.min.css`, and `sitemap.xml`.
+  These exist only in the build, so links to them do not work when you open the
+  unbuilt `index.html`.
 
 `dist/` must be served as its own web root, because its `index.html`
 references the minified files as siblings. For example: `npx serve dist`.

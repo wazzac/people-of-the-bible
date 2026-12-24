@@ -49,15 +49,15 @@ The maintainer's rules (decided once the New Testament was complete):
 
 ## Attribution
 
-The site credits both sources in the UI itself. A small line under the interaction hint (bottom-left of the graph, `.credits` in `index.html`) reads "Data drawn from Scripture and tradition · sources: Bible.com (give) · BibleProject.com (give)". It links to https://www.bible.com and https://bibleproject.com, and each "(give)" links to that organisation's giving page. It continues "· built by Warren Coetzee as an open-source project": the name links to the maintainer's site, https://wazzac.dev, and "open-source project" to https://github.com/wazzac. It ends with the site version (`#siteVersion`, e.g. "v1.6.2-beta"), linking to `CHANGELOG.md` on GitHub. Keep this in place; if the on-page wording changes, update it here too.
+The site credits both sources in the UI itself. A small line under the interaction hint (bottom-left of the graph, `.credits` in `index.html`) reads "Data drawn from Scripture and tradition · sources: Bible.com (give) · BibleProject.com (give)". It links to https://www.bible.com and https://bibleproject.com, and each "(give)" links to that organisation's giving page. It continues "· built by Warren Coetzee as an open-source project": the name links to the maintainer's site, https://wazzac.dev, and "open-source project" to https://github.com/wazzac. The line above it (`.explore`) has the *About this map* button and links to the shared-name pages. The credits line ends with the site version (`#siteVersion`, e.g. "v1.6.2-beta"), linking to `CHANGELOG.md` on GitHub. Keep this in place; if the on-page wording changes, update it here too.
 
 ## Search engines
 
-The site is public and open to crawlers. `index.html` carries the search metadata (`robots` index/follow, `description`, canonical URL `https://bible-people.wazzac.dev/`, Open Graph/Twitter tags with a 1200×630 preview picture, and a schema.org `WebApplication` JSON-LD block). These static files sit at the repo root, and `scripts/build.mjs` copies them into `dist/`:
-- `robots.txt` and `sitemap.xml`;
+The site is public and open to crawlers. `index.html` carries the search metadata (`robots` index/follow, `description`, canonical URL `https://bible-people.wazzac.dev/`, Open Graph/Twitter tags with a 1200×630 preview picture, and a schema.org `WebApplication` JSON-LD block). `scripts/build.mjs` writes `dist/sitemap.xml` (the home page and every shared-name page); its `<lastmod>` is the latest dated release in `CHANGELOG.md`, so there is nothing to update by hand. These static files sit at the repo root, and the build copies them into `dist/`:
+- `robots.txt`;
 - `og-image.png`, the picture shown when the link is shared;
 - `apple-touch-icon.png`, the PNG icon;
-- `404.html`. Cloudflare Pages serves it with a real 404 status, so unknown addresses are not indexed as copies of the map. Keep the description and JSON-LD factual — they describe the map, not claims about Scripture. Update the sitemap's `<lastmod>` when a release changes the content.
+- `404.html`. Cloudflare Pages serves it with a real 404 status, so unknown addresses are not indexed as copies of the map. Keep the description and JSON-LD factual — they describe the map, not claims about Scripture.
 
 NIV quotations fall under Biblica's NIV copyright. `README.md` and `NOTICE.md` carry Biblica's standard notice (`LICENSE` is the plain MIT text only, so GitHub detects it as MIT — keep it that way). Biblica's terms allow up to 500 verses to be quoted without separate permission, provided the notice is shown, so keep quotations short phrases rather than whole passages.
 
@@ -71,6 +71,11 @@ No framework, no runtime dependencies — just plain files, plus a minify-only b
 - `data-nt.js` — the New Testament data, plus the link vocabulary both testaments use: `LG` (tie kinds → `--tie-*` colors), `UNSURE_RE` (the possible/disputed/traditional marker) and the `lk()` helper. That is why it must load before `data-ot.js`.
 - `data-ot.js` — the Old Testament data (same shape, `OT_` prefix).
 - `main.js` — the `DATASETS` registry and all logic (rendering, layouts, timeline, search, posters, saved maps). No people data.
+- `scripts/name-pages.mjs` and `names.css` — the **shared-name pages** (approved by the maintainer, December 2026): at build time, one static HTML page per name in `META.clashNames` (`/names/{name}`) and an index (`/names/`), written to `dist/names/`.
+  - All facts come from `data-*.js`. To change a page, change the data; never write facts about people into the script.
+  - It takes `BOOK_CODES` … `bibleUrl()` from `main.js`, and the build takes the `:root` colors from `main.css`. The build fails if it can't find them, or if `index.html` links to a name page that doesn't exist.
+  - An entry without a `clash` tag is still listed on a name's page if its `name` starts with that name (e.g. Joseph in the OT), so the page doesn't leave out a testament's only bearer.
+  - Every page carries Biblica's NIV notice.
 - `functions/` and `lib/saved-maps.js` — the **saved maps** back end, the only server code: plain-JS Cloudflare Pages Functions with no npm dependencies, storing maps in a Workers KV namespace bound as `MAPS`.
   - `functions/api/maps/index.js`: `POST /api/maps` saves a new map and returns `{ id, editKey }`. The id is a UUID; the edit key is a random secret, and KV keeps only its SHA-256 hash.
   - `functions/api/maps/[id].js`: `GET` reads a map, anyone can. `PUT` saves over it and `DELETE` removes it; both require the edit key in an `X-Edit-Key` header (403 otherwise).
@@ -98,12 +103,13 @@ And in `main.js`:
    - `linkDash()` — line style per tie: dashed for `spec`, dash-dot for `dev`, dotted when the note matches `UNSURE_RE`.
    - D3 force simulation, rendering, search, filters, timeline drawing, pan/zoom, tooltip and detail-panel logic.
    - Layouts: **Default** (clustered by group centroid) and **Structured** (left to right, earliest to latest; each person's time comes from `LIVES`, else their `dates` text, else inferred through family links). Dragging pins a node (`fx`/`fy`). A plain drag on empty space pans; Shift+drag there draws a selection box (`multiSel`; the `d3.zoom` filter leaves Shift drags to it), and dragging a selected node moves and pins the whole group. Touch keeps one-finger pan. Pins and the chosen layout are saved per testament in `localStorage` (`bible-people-map:{nt|ot}:pins:v1` and `:layout:v1`).
+   - Links into the map: `readDeepLink()` reads `?testament=`, `?person={id}`, `?name={shared name}` and `?view=timeline` on the home page. The shared-name pages link this way, so changing a person's `id` breaks links others may have saved. Give the testament too, since an id can exist in both.
    - Saved maps: *My saved maps* (`#mapsModal`) lists the maps whose edit keys this browser holds, reading each one's dates from `GET /api/maps/{id}` when it opens. Each row has a Delete button (`DELETE /api/maps/{id}`, after a confirm), which also drops the id from this browser's list; a map the server no longer has shows Remove instead, which only drops it from the list. The *Saved map* controls beside the name lens save the arrangement (layout, pins and groups, for both testaments) to the server and move the page to `/{uuid}`. The edit keys this browser holds are kept in `localStorage` under `bible-people-map:owned:v1`; that is how the page knows a map is "Your map" (Save, Save as new) rather than a "Shared map" (Save as copy only). While a saved map is open, `savedMap` replaces `localStorage` as the store for pins, layout and groups, so opening someone else's map never overwrites your own. The controls are hidden on `file://`.
    - `POSTERS` / `POSTER_BY_BOOK` — BibleProject book-overview poster lookup table, defined near `BOOK_CODES`/`bibleUrl()` since both share the same book-name parsing (`refBookName()`). Testament-agnostic (one flat table, not `NT_`/`OT_` split) since book names are already globally unique.
 
 The dataset **is** JavaScript source in `data-nt.js` and `data-ot.js` — edit those files directly. Don't invent a JSON/YAML layer, and don't split the data further, without discussing it with the maintainer first, since either would be a real architecture change.
 
-`npm run build` (see `scripts/build.mjs`) uses esbuild to minify `main.css` and each of the three scripts on its own, and emits a `dist/` folder with a rewritten `index.html` pointing at `main.min.css`, `data-nt.min.js`, `data-ot.min.js` and `main.min.js`. This is a minifier only — no bundling, no transpilation, no framework. Minifying saves little here (the files are mostly prose); Cloudflare's compression does the real work. For local development, just open `index.html` directly; it loads the unminified files and needs no build step.
+`npm run build` (see `scripts/build.mjs`) uses esbuild to minify `main.css` and each of the three scripts on its own, and emits a `dist/` folder with a rewritten `index.html` pointing at `main.min.css`, `data-nt.min.js`, `data-ot.min.js` and `main.min.js`. It also writes the shared-name pages and the sitemap. esbuild is a minifier only here — no bundling, no transpilation, no framework. Minifying saves little here (the files are mostly prose); Cloudflare's compression does the real work. For local development, just open `index.html` directly; it loads the unminified files and needs no build step.
 
 ## Data schema
 
@@ -209,7 +215,7 @@ Saved maps need a Workers KV namespace bound to the Pages project as `MAPS` (Set
 
 ## Non-goals / things not to do without asking
 
-- Don't introduce a JS framework, bundler, transpiler, or any build step beyond the existing esbuild minify pass (`scripts/build.mjs`) — this project is deliberately dependency-light, and the minify step exists only to shrink `main.css` and the three scripts for production, not to compile or bundle anything.
+- Don't introduce a JS framework, bundler, transpiler, or any build step beyond the existing `scripts/build.mjs` (the esbuild minify pass, the shared-name pages and the sitemap) — this project is deliberately dependency-light, and esbuild is there only to shrink the CSS and scripts for production, not to compile or bundle anything.
 - Keep the server side to the saved-maps Functions (approved by the maintainer, December 2026): plain JS, no npm dependencies, no accounts and no personal data. Ask before adding other server features or storage.
 - Don't switch translations away from NIV for quotes/references.
 - Don't assert disputed dates or traditions as settled fact.

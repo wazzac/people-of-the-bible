@@ -83,9 +83,9 @@
   .brand{display:flex;flex-direction:column;gap:2px;min-width:min(100%,420px)}
   .kicker{
     font-family:var(--mono);font-size:10.5px;letter-spacing:.34em;text-transform:uppercase;
-    color:var(--gold);opacity:.9;
+    color:var(--gold);opacity:.9;margin:0;font-weight:400;line-height:1.5;
   }
-  h1{
+  .title{
     font-family:var(--display);font-weight:600;letter-spacing:.02em;
     font-size:clamp(20px,2.5vw,30px);margin:0;line-height:1.05;color:var(--vellum);
   }
@@ -200,6 +200,10 @@
   .credits a:hover{color:var(--gold);text-decoration-color:var(--gold)}
   .credits a.give{opacity:.7;text-decoration-style:dotted}
   .credits a.give:hover{opacity:1}
+  .explore{opacity:1;font-size:10.5px;line-height:1.7}
+  .explore a{white-space:nowrap}
+  .explore button{font:inherit;letter-spacing:inherit;color:var(--gold);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--gold-dim);text-underline-offset:2px}
+  .explore button:hover{text-decoration-color:var(--gold)}
   .credits .nowrap{white-space:nowrap}
   .credits a.site-version{text-decoration-style:dotted}
 
@@ -327,6 +331,11 @@
     cursor:pointer;font-size:22px;line-height:1;
   }
   .sharemodal-x:hover{color:var(--vellum)}
+  .about-inner{width:min(620px,94vw);max-height:88vh;overflow-y:auto;font-size:16.5px;line-height:1.5}
+  .about-inner h3{font-family:var(--display);font-size:14.5px;font-weight:600;margin:16px 0 4px}
+  .about-inner p{margin:0 0 8px}
+  .about-inner a{color:var(--gold)}
+  .about-inner .about-notice{color:var(--muted);font-size:13px;margin-top:16px}
   #shareTitle,.modal-title{font-family:var(--display);font-size:19px;font-weight:600;margin:0 28px 4px 0;color:var(--gold)}
   .share-wide{grid-column:1 / -1} /* Copy link spans the row under the four networks */
 
@@ -421,7 +430,7 @@
     header{padding:9px 14px 7px;gap:8px 12px}
     .brand{gap:0;min-width:0;flex:1 1 auto}
     .kicker{font-size:9px;letter-spacing:.24em}
-    h1{font-size:16px}
+    .title{font-size:16px}
     .subtitle{display:none}
     .viewtoggle{margin-left:0}
     .viewtoggle button{padding:6px 11px;font-size:10px}
@@ -450,6 +459,7 @@
     aside{width:100%;top:auto;bottom:0;height:74vh;border-left:0;border-top:1px solid var(--edge);transform:translateY(102%)}
     aside.open{transform:translateY(0)}
     .legend{display:none}
+    .explore .names{display:none} /* About and All names only: little room under the map */
     .footer-info{max-width:calc(100% - 32px)}
   }
   @media (prefers-reduced-motion:reduce){

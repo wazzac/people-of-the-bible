@@ -2872,7 +2872,6 @@ const NT_LIVES = [
 ];
 
 const NT_META = {
-  kicker:"A relational map",
   title:"People of the New Testament",
   subtitle:"Jesus at the centre: his family, the Twelve, those he met and healed, the church of Acts and Paul's letters, and the angels of the Gospels, Acts and Revelation — and who is who among the many Johns, Jameses, Marys, Simons and Herods.",
   graphLabel:"Relationship network of New Testament figures",

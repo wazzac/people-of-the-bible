@@ -1,8 +1,9 @@
 // Production build: minifies main.css and the three scripts (data-nt.js,
-// data-ot.js, main.js) and emits a dist/ folder
-// ready to serve statically. Run via `npm run build`.
-import { build } from "esbuild";
+// data-ot.js, main.js), writes the shared-name pages and the sitemap from the
+// data, and emits a dist/ folder ready to serve statically. Run via `npm run build`.
+import { build, transform } from "esbuild";
 import { mkdirSync, rmSync, readFileSync, writeFileSync, cpSync, existsSync } from "node:fs";
+import { namePages, SITE } from "./name-pages.mjs";
 
 const root = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
 const dist = `${root}/dist`;
@@ -48,9 +49,31 @@ if (!shown[0].includes(`>v${version}<`)) console.warn(`index.html footer says ${
 html = html.replace(VERSION_RE, `$1v${version}$2`);
 writeFileSync(`${dist}/index.html`, html, "utf8");
 
-// static files copied as-is (robots.txt, sitemap.xml and 404.html are for search
+// shared-name pages (/names/…), generated from the data files
+const pages = namePages(root);
+mkdirSync(`${dist}/names`);
+for (const p of pages) writeFileSync(`${dist}/${p.file}`, p.html, "utf8");
+const palette = readFileSync(`${root}/main.css`, "utf8").match(/:root\{[\s\S]*?\n\s*\}/);
+if (!palette) throw new Error("main.css has no :root color block for names.css");
+const namesCss = await transform(palette[0] + "\n" + readFileSync(`${root}/names.css`, "utf8"), { loader: "css", minify: true });
+writeFileSync(`${dist}/names.min.css`, namesCss.code, "utf8");
+const known = new Set(pages.map(p => p.path));
+for (const [, href] of html.matchAll(/href="(\/names\/[^"]*)"/g))
+  if (!known.has(href)) throw new Error(`index.html links to ${href}, which the build does not create`);
+
+// sitemap.xml: the home page and every shared-name page. <lastmod> is the date
+// of the latest dated release in CHANGELOG.md.
+const release = readFileSync(`${root}/CHANGELOG.md`, "utf8").match(/^## \[\d[^\]]*\] - (\d{4}-\d{2}-\d{2})/m);
+if (!release) throw new Error("CHANGELOG.md has no dated release for the sitemap");
+writeFileSync(`${dist}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${["/", ...pages.map(p => p.path)].map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${release[1]}</lastmod></url>`).join("\n")}
+</urlset>
+`, "utf8");
+
+// static files copied as-is (robots.txt and 404.html are for search
 // engines; og-image.png is the preview picture when the link is shared)
-for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.html", "robots.txt", "sitemap.xml"]) {
+for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.html", "robots.txt"]) {
   if (existsSync(`${root}/${file}`)) cpSync(`${root}/${file}`, `${dist}/${file}`);
 }
 
@@ -58,7 +81,8 @@ for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.
 // /{uuid} addresses. Every other file is static: list them here so those
 // requests never invoke a Function (each invocation counts against the free tier).
 const STATIC = ["/", "/index.html", "/main.min.css", ...SCRIPTS.map(n => `/${n}.min.js`),
-  "/favicon.svg", "/apple-touch-icon.png", "/og-image.png", "/404.html", "/robots.txt", "/sitemap.xml"];
+  "/favicon.svg", "/apple-touch-icon.png", "/og-image.png", "/404.html", "/robots.txt", "/sitemap.xml",
+  "/names", "/names/*", "/names.min.css"];
 writeFileSync(`${dist}/_routes.json`, JSON.stringify({ version: 1, include: ["/*"], exclude: STATIC }, null, 2) + "\n", "utf8");
 
-console.log("Built to dist/");
+console.log(`Built to dist/ (${pages.length} shared-name pages)`);

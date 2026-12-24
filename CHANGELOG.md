@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.7.0-beta] - 2026-12-24
+
+### Added
+- **Shared-name pages.** Each of the 110 names carried by more than one person
+  (Mary, James, Zechariah, Pharaoh…) now has its own page, such as
+  `/names/mary`, with an index at `/names/`. A page sets everyone with the name
+  side by side: who they are, who not to confuse them with, their family ties
+  and where to read about them. The build writes the pages from the same data as
+  the map, so search engines and readers without JavaScript can use them.
+- **Links into the map.** `/?testament=ot`, `?person={id}`, `?name=Mary` and
+  `?view=timeline` open the map at that place.
+- **About this map.** A line under the map opens a short description and links
+  to the shared-name pages.
+
+### Changed
+- The page's main heading is now "People of the Bible", with the testament as
+  the heading below it. It replaces the small "A relational map" line.
+- The build writes `sitemap.xml`, listing every shared-name page and dated by
+  the latest release in this changelog.
+- The link preview picture (`og-image.png`) is about a third of its old size.
+
+### Fixed
+- Searching for someone and pressing Enter, or choosing one of a person's
+  connections, now moves the map to them. It was meant to, but never did.
+
 ## [1.6.3-beta] - 2026-12-22
 
 ### Added
