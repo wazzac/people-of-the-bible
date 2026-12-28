@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.8.0-beta] - 2026-12-28
+
+### Added
+- **`llms.txt`.** A short guide to the site for AI assistants, at `/llms.txt`:
+  what the map covers, which pages can be read without JavaScript, how to link
+  to a person, and how estimates and traditions are marked.
+
 ## [1.7.0-beta] - 2026-12-24
 
 ### Added

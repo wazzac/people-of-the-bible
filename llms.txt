@@ -1,0 +1,73 @@
+# People of the Bible
+
+> A free, interactive map of who's who in the Bible and how they are connected, from Genesis to Revelation, drawn from the text of the New International Version (NIV). It covers families, disciples, kings, prophets, rivals and the early church, with a timeline of who lived when and plain pages that tell apart people who share a name.
+
+Base URL: https://bible-people.wazzac.dev/
+
+The map has more than 1,000 entries in two sets, Old Testament and New Testament. Each entry gives a short description, the passages to read, the person's ties to others and, where a name could mislead, who not to confuse them with. Some people, such as Abraham and Moses, have an entry in both sets.
+
+### Reading this site without a browser
+
+- The map and timeline at `/` need JavaScript. Fetching that page as text does not return the people in it.
+- The shared-name pages under `/names/` are plain HTML. Use them for questions such as "which Mary is this?" or "how many people called James are there?". They cover only names carried by more than one person.
+- For anyone else, such as Paul or Esther, search the data files listed below.
+
+### Linking to a person or view
+
+- One person: `/?testament=nt&person=peter`. The value is the `id` in the data files. Give the testament too, because the same id can exist in both.
+- Everyone with a shared name, compared on the map: `/?testament=nt&name=Mary`
+- Timeline: `/?testament=ot&view=timeline`
+- Shared-name page: `/names/` and the name in lower case, such as `/names/zechariah` or `/names/ben-hadad`
+
+### How to read and cite the content
+
+- People, ties and quotations come from the NIV. Where the text is silent or unclear, the entry says so. Please keep that caveat when you repeat the entry.
+- The Bible gives no BC/AD years, so calendar dates are estimates. An asterisk (*) marks the uncertain ones.
+- A tie whose note says "possibly", "disputed" or "traditional" is uncertain. It is drawn as a dotted line on the map.
+- Church tradition, historical records and modern scholarship are labelled as such. They are not Scripture.
+- This is a study aid, not a Bible text. To check or quote a verse, read it on Bible.com.
+- Scripture quotations taken from The Holy Bible, New International Version® NIV®. Copyright © 1973, 1978, 1984, 2011 by Biblica, Inc.™ Used by permission. All rights reserved worldwide.
+
+## People who share a name
+
+Each page sets everyone with the name side by side: who they are, their family ties and where to read about them.
+
+- [All shared names](names/): index of every shared-name page
+- [Mary](names/mary): the mother of Jesus, Mary Magdalene, Mary of Bethany and others
+- [John](names/john): John the Baptist, John the son of Zebedee, John Mark and others
+- [James](names/james): two of the Twelve, the Lord's brother, and James the younger
+- [Simon](names/simon): Simon Peter, Simon the Zealot, Simon the sorcerer and others
+- [Judas](names/judas): Judas Iscariot, another of the Twelve, a brother of Jesus and others
+- [Joseph](names/joseph): the patriarch, Mary's husband, Joseph of Arimathea and others
+- [Herod](names/herod): five rulers of one family
+- [Zechariah](names/zechariah): the prophet, a king of Israel, John the Baptist's father and others
+- [Pharaoh](names/pharaoh): the unnamed kings of Egypt, from Abram's day to Solomon's, and the named ones, Necho and Hophra
+
+## The interactive map
+
+These pages need JavaScript. Give them to people who want to explore.
+
+- [New Testament map](?testament=nt): Jesus at the centre, with God the Father and the Holy Spirit beside him
+- [Old Testament map](?testament=ot): God (the LORD) at the centre, with the Spirit of God beside him
+- [New Testament timeline](?testament=nt&view=timeline): lifespans, times in office and key events
+- [Old Testament timeline](?testament=ot&view=timeline): the same, from Adam to Malachi
+
+## Full data
+
+Plain JavaScript files holding every entry (`PEOPLE`), tie (`LINKS`), lifespan (`LIVES`) and event (`EVENTS`). They are large, so search them rather than reading them whole.
+
+- [New Testament data](https://raw.githubusercontent.com/wazzac/people-of-the-bible/main/data-nt.js): about 285 KB
+- [Old Testament data](https://raw.githubusercontent.com/wazzac/people-of-the-bible/main/data-ot.js): about 520 KB
+
+## About the project
+
+- [README](https://raw.githubusercontent.com/wazzac/people-of-the-bible/main/README.md): features, sources, and how anything beyond the biblical text is marked
+- [Content and copyright notices](https://raw.githubusercontent.com/wazzac/people-of-the-bible/main/NOTICE.md): the code and the project's own writing are MIT licensed; the NIV text and the BibleProject posters are not
+- [Source code](https://github.com/wazzac/people-of-the-bible): the GitHub repository, for corrections and issues
+
+## Optional
+
+- [Bible.com, NIV](https://www.bible.com/bible/111/GEN.1.NIV): the translation the map is drawn from
+- [BibleProject](https://bibleproject.com): source of the book-overview posters shown on the map
+- [Changelog](https://raw.githubusercontent.com/wazzac/people-of-the-bible/main/CHANGELOG.md): what changed in each version
+- [Warren Coetzee](https://wazzac.dev): who built the site
