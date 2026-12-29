@@ -55,6 +55,7 @@ The site credits both sources in the UI itself. A small line under the interacti
 
 The site is public and open to crawlers. `index.html` carries the search metadata (`robots` index/follow, `description`, canonical URL `https://bible-people.wazzac.dev/`, Open Graph/Twitter tags with a 1200×630 preview picture, and a schema.org `WebApplication` JSON-LD block). `scripts/build.mjs` writes `dist/sitemap.xml` (the home page and every shared-name page); its `<lastmod>` is the latest dated release in `CHANGELOG.md`, so there is nothing to update by hand. These static files sit at the repo root, and the build copies them into `dist/`:
 - `robots.txt`;
+- `llms.txt`, a short guide to the site for AI assistants, in the [llmstxt.org](https://llmstxt.org) format. It is written by hand: update it when the page addresses, `?testament=`/`?person=` links or sourcing rules change. The build fails if it links to a shared-name page that doesn't exist;
 - `og-image.png`, the picture shown when the link is shared;
 - `apple-touch-icon.png`, the PNG icon;
 - `404.html`. Cloudflare Pages serves it with a real 404 status, so unknown addresses are not indexed as copies of the map. Keep the description and JSON-LD factual — they describe the map, not claims about Scripture.

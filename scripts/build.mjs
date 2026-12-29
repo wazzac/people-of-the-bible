@@ -60,6 +60,9 @@ writeFileSync(`${dist}/names.min.css`, namesCss.code, "utf8");
 const known = new Set(pages.map(p => p.path));
 for (const [, href] of html.matchAll(/href="(\/names\/[^"]*)"/g))
   if (!known.has(href)) throw new Error(`index.html links to ${href}, which the build does not create`);
+// llms.txt gives its links relative to the site root
+for (const [, href] of readFileSync(`${root}/llms.txt`, "utf8").matchAll(/\]\((names\/[^)]*)\)/g))
+  if (!known.has(`/${href}`)) throw new Error(`llms.txt links to ${href}, which the build does not create`);
 
 // sitemap.xml: the home page and every shared-name page. <lastmod> is the date
 // of the latest dated release in CHANGELOG.md.
@@ -72,8 +75,9 @@ ${["/", ...pages.map(p => p.path)].map(p => `  <url><loc>${SITE}${p}</loc><lastm
 `, "utf8");
 
 // static files copied as-is (robots.txt and 404.html are for search
-// engines; og-image.png is the preview picture when the link is shared)
-for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.html", "robots.txt"]) {
+// engines, llms.txt is for AI assistants; og-image.png is the preview picture
+// when the link is shared)
+for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.html", "robots.txt", "llms.txt"]) {
   if (existsSync(`${root}/${file}`)) cpSync(`${root}/${file}`, `${dist}/${file}`);
 }
 
@@ -81,7 +85,7 @@ for (const file of ["favicon.svg", "apple-touch-icon.png", "og-image.png", "404.
 // /{uuid} addresses. Every other file is static: list them here so those
 // requests never invoke a Function (each invocation counts against the free tier).
 const STATIC = ["/", "/index.html", "/main.min.css", ...SCRIPTS.map(n => `/${n}.min.js`),
-  "/favicon.svg", "/apple-touch-icon.png", "/og-image.png", "/404.html", "/robots.txt", "/sitemap.xml",
+  "/favicon.svg", "/apple-touch-icon.png", "/og-image.png", "/404.html", "/robots.txt", "/llms.txt", "/sitemap.xml",
   "/names", "/names/*", "/names.min.css"];
 writeFileSync(`${dist}/_routes.json`, JSON.stringify({ version: 1, include: ["/*"], exclude: STATIC }, null, 2) + "\n", "utf8");
 
