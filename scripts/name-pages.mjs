@@ -43,6 +43,7 @@ function page({ path, title, description, crumbs, body }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}" />
 <link rel="canonical" href="${url}" />
+<link rel="describedby" href="/llms.txt" />
 <meta name="theme-color" content="#0F131C" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="People of the Bible" />
