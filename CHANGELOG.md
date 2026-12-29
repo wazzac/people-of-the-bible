@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project intends to follow [Semantic Versioning](https://semver.org/)
 once tagged releases begin.
 
+## [1.8.1-beta] - 2026-12-29
+
+### Added
+- **A link to `llms.txt`.** The home page and every shared-name page now point
+  to it with `<link rel="describedby">`, so an AI assistant that lands on any
+  of them can find the guide.
+
 ## [1.8.0-beta] - 2026-12-28
 
 ### Added
